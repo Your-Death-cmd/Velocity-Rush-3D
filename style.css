@@ -1,0 +1,433 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #05070c;
+  font-family: Arial, Helvetica, sans-serif;
+  user-select: none;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  perspective: 600px;
+  background: linear-gradient(
+    #1684c7 0%,
+    #6fc8ef 38%,
+    #b9e4f3 52%,
+    #397525 52%,
+    #173c16 100%
+  );
+}
+
+#sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 75% 14%,
+      #fff9ad 0,
+      #ffdf71 5%,
+      transparent 13%
+    );
+}
+
+#mountains {
+  position: absolute;
+  left: 0;
+  bottom: 42%;
+  width: 100%;
+  height: 25%;
+}
+
+.mountain {
+  position: absolute;
+  bottom: 0;
+  width: 30vw;
+  height: 30vw;
+  max-height: 330px;
+  background: #385c66;
+  transform: rotate(45deg);
+}
+
+.m1 {
+  left: -5%;
+}
+
+.m2 {
+  left: 35%;
+  width: 24vw;
+  height: 24vw;
+  background: #436f70;
+}
+
+.m3 {
+  right: -5%;
+}
+
+#road {
+  position: absolute;
+  width: 1050px;
+  height: 1300px;
+  left: 50%;
+  top: 49%;
+  transform: translateX(-50%) rotateX(67deg);
+  transform-origin: top center;
+
+  background:
+    linear-gradient(
+      90deg,
+      #eee 0 2%,
+      #d62929 2% 4%,
+      #484848 4% 96%,
+      #d62929 96% 98%,
+      #eee 98%
+    );
+
+  box-shadow:
+    0 0 0 1000px rgba(31, 95, 28, 0.6);
+}
+
+#laneMarkers {
+  width: 100%;
+  height: 100%;
+
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 80px,
+      rgba(255,255,255,.85) 80px 145px,
+      transparent 145px 230px
+    );
+
+  background-size: 8px 230px;
+  background-position: center;
+  background-repeat: repeat-y;
+}
+
+#car {
+  position: absolute;
+
+  width: 130px;
+  height: 190px;
+
+  left: 50%;
+  bottom: 7%;
+
+  transform: translateX(-50%);
+
+  transition: transform .08s linear;
+
+  filter:
+    drop-shadow(0 15px 10px rgba(0,0,0,.6));
+}
+
+.carBody {
+  position: absolute;
+
+  bottom: 0;
+
+  width: 100%;
+  height: 145px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #920000,
+      #ff2525 35%,
+      #ff5454 50%,
+      #e21818 70%,
+      #800000
+    );
+
+  border-radius: 35px 35px 20px 20px;
+
+  box-shadow:
+    inset 0 0 25px rgba(0,0,0,.7);
+}
+
+.windshield {
+  position: absolute;
+
+  width: 82px;
+  height: 65px;
+
+  left: 24px;
+  top: 5px;
+
+  z-index: 2;
+
+  background:
+    linear-gradient(
+      135deg,
+      #12222e,
+      #4b7e96
+    );
+
+  border: 5px solid #a91313;
+
+  border-radius: 35px 35px 8px 8px;
+}
+
+.light {
+  position: absolute;
+
+  width: 28px;
+  height: 12px;
+
+  bottom: 15px;
+
+  background: #ffe74b;
+
+  z-index: 4;
+
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 15px #ffd900;
+}
+
+.light.left {
+  left: 15px;
+}
+
+.light.right {
+  right: 15px;
+}
+
+.wheel {
+  position: absolute;
+
+  width: 19px;
+  height: 45px;
+
+  bottom: 22px;
+
+  background: #090909;
+
+  border-radius: 6px;
+
+  z-index: -1;
+}
+
+.wheelLeft {
+  left: -8px;
+}
+
+.wheelRight {
+  right: -8px;
+}
+
+#hud {
+  position: absolute;
+
+  top: 25px;
+  left: 30px;
+  right: 30px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: white;
+
+  pointer-events: none;
+}
+
+.game-name {
+  font-size: 26px;
+  font-weight: 900;
+  font-style: italic;
+
+  color: #ff3434;
+
+  text-shadow:
+    0 3px 5px #000;
+}
+
+.stats {
+  display: flex;
+  gap: 15px;
+}
+
+.stats div {
+  min-width: 95px;
+
+  padding: 12px 18px;
+
+  text-align: center;
+
+  background:
+    rgba(0,0,0,.55);
+
+  border:
+    1px solid rgba(255,255,255,.18);
+
+  border-radius: 10px;
+
+  backdrop-filter: blur(7px);
+}
+
+.stats span {
+  display: block;
+
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.stats small {
+  color: #aaa;
+
+  font-size: 10px;
+}
+
+#instructions {
+  position: absolute;
+
+  bottom: 20px;
+  left: 20px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  color: white;
+
+  background: rgba(0,0,0,.6);
+
+  padding: 15px;
+
+  border-radius: 10px;
+
+  font-size: 12px;
+}
+
+#instructions strong {
+  color: #ff3b3b;
+
+  margin-bottom: 3px;
+}
+
+#startScreen {
+  position: absolute;
+  inset: 0;
+
+  z-index: 50;
+
+  display: flex;
+  flex-direction: column;
+
+  justify-content: center;
+  align-items: center;
+
+  color: white;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(20,30,45,.65),
+      rgba(0,0,0,.95)
+    );
+
+  text-align: center;
+}
+
+#startScreen h1 {
+  font-size: clamp(50px, 9vw, 120px);
+
+  line-height: .8;
+
+  font-style: italic;
+
+  text-shadow:
+    4px 5px 0 #972222;
+}
+
+#startScreen h2 {
+  color: #ff2828;
+
+  font-size: clamp(28px, 5vw, 65px);
+
+  letter-spacing: 14px;
+
+  margin-left: 14px;
+
+  margin-bottom: 30px;
+}
+
+#startScreen p {
+  color: #bbb;
+
+  margin-bottom: 25px;
+}
+
+#startButton {
+  padding: 15px 35px;
+
+  border: none;
+
+  border-radius: 7px;
+
+  background:
+    linear-gradient(
+      #ff4646,
+      #bf1010
+    );
+
+  color: white;
+
+  font-size: 16px;
+  font-weight: bold;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 0 30px rgba(255,30,30,.4);
+}
+
+#startButton:hover {
+  transform: scale(1.05);
+
+  background:
+    linear-gradient(
+      #ff6767,
+      #dd1616
+    );
+}
+
+@media (max-width: 650px) {
+
+  #hud {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .game-name {
+    display: none;
+  }
+
+  .stats {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .stats div {
+    min-width: 75px;
+    padding: 9px 10px;
+  }
+
+  #instructions {
+    font-size: 10px;
+  }
+
+  #car {
+    transform: translateX(-50%) scale(.8);
+  }
+}
