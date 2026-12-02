@@ -351,7 +351,87 @@ function showMenu(
         "hidden"
     );
 }
+function playerIsOffTrack(
+    nearestIndex: number
+) {
+    if (
+        !track ||
+        !playerCar
+    ) {
+        return false;
+    }
 
+    const center =
+        track.points[
+            nearestIndex
+        ];
+
+    const side =
+        track.sides[
+            nearestIndex
+        ];
+
+    const difference =
+        playerCar.position.subtract(
+            center
+        );
+
+    const sidewaysDistance =
+        Math.abs(
+            Vector3.Dot(
+                difference,
+                side
+            )
+        );
+
+    const allowedDistance =
+        TRACK_WIDTH /
+        2 +
+        0.6;
+
+    return (
+        sidewaysDistance >
+        allowedDistance
+    );
+}
+
+function eliminatePlayer() {
+    if (
+        raceFinished
+    ) {
+        return;
+    }
+
+    raceFinished =
+        true;
+
+    raceStarted =
+        false;
+
+    paused =
+        true;
+
+    playerSpeed =
+        0;
+
+    clearKeys();
+
+    element<HTMLElement>(
+        "finishTitle"
+    ).textContent =
+        "AUSGESCHIEDEN";
+
+    element<HTMLElement>(
+        "finishText"
+    ).textContent =
+        `Du hast die Rennstrecke verlassen · Rennzeit: ${formatTime(
+            raceTime
+        )}`;
+
+    showMenu(
+        finishMenu
+    );
+}
 function clearKeys() {
     Object.keys(
         keys
@@ -1630,7 +1710,7 @@ function placeCarOnTrack(
         );
 
     car.position.y +=
-        0.12;
+        0.48;
 
     car.rotation.y =
         Math.atan2(
@@ -2641,9 +2721,17 @@ function startRace(
 
                 const nearestIndex =
                     findNearestTrackIndex(
-                        playerCar
-                            .position
+                        playerCar.position
                     );
+
+                if (
+                    playerIsOffTrack(
+                        nearestIndex
+                    )
+                ) {
+                    eliminatePlayer();
+                    return;
+                }
 
                 playerProgress =
                     nearestIndex;
@@ -2651,27 +2739,74 @@ function startRace(
                 // Höhe der Straße übernehmen.
 
                 const roadPoint =
-                    track
-                        .points[
-                            nearestIndex
-                        ];
+    track.points[
+        nearestIndex
+    ];
 
-                playerCar
-                    .position
-                    .y +=
-                    (
-                        roadPoint.y +
-                        0.12 -
-                        playerCar
-                            .position
-                            .y
-                    ) *
-                    Math.min(
-                        1,
-                        0.16 *
-                        frameFactor
-                    );
+const nextRoadIndex =
+    (
+        nearestIndex +
+        1
+    ) %
+    TRACK_POINTS;
 
+const nextRoadPoint =
+    track.points[
+        nextRoadIndex
+    ];
+
+const distanceToCurrent =
+    Vector3.Distance(
+        playerCar.position,
+        roadPoint
+    );
+
+const distanceToNext =
+    Vector3.Distance(
+        playerCar.position,
+        nextRoadPoint
+    );
+
+const interpolationTotal =
+    distanceToCurrent +
+    distanceToNext;
+
+let roadInterpolation =
+    0;
+
+if (
+    interpolationTotal >
+    0.001
+) {
+    roadInterpolation =
+        distanceToCurrent /
+        interpolationTotal;
+}
+
+roadInterpolation =
+    Math.max(
+        0,
+        Math.min(
+            1,
+            roadInterpolation
+        )
+    );
+
+const roadHeight =
+    roadPoint.y +
+    (
+        nextRoadPoint.y -
+        roadPoint.y
+    ) *
+    roadInterpolation;
+
+// Auto immer ÜBER der Asphaltfläche.
+// Nicht langsam korrigieren, sondern
+// direkt auf die richtige Höhe setzen.
+
+playerCar.position.y =
+    roadHeight +
+    0.48;
                 // Auto passend zum Gefälle
                 // bzw. Anstieg neigen.
 
