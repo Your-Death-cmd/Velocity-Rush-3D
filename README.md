@@ -30,3 +30,14 @@
 - Tiefgarage direkt unter deinem Wohnhaus mit Garagentor und Auffahrt nach oben.
 - Mit E kannst du aus jedem Auto aussteigen.
 - Häuser haben Fenster und Haustüren.
+
+- Die Tiefgarageneinfahrt ist jetzt dauerhaft offen, ohne Tor. Einfach die Rampe hinunterfahren oder gehen.
+
+- Keine Tiefgarage mehr: Die offene Garage steht jetzt ebenerdig direkt neben deinem eigenen Haus.
+
+- L ruft deine drei Familienfiguren zu dir. Sie folgen dir, kommen zu deinem aktuellen Auto, fahren mit und steigen beim Aussteigen wieder mit aus.
+
+- Zwei befreundete Familien wohnen in eigenen Häusern mit Garagen: SCHEUNERT und BERGER.
+- Navigation im Auto: N wechselt zwischen Zuhause, Schloss, beiden Freunden und Neustadt.
+- Navi zeigt Ziel, Entfernung und Richtung an.
+- Zweite Stadt Neustadt ist über eine Verbindungsstraße erreichbar.
