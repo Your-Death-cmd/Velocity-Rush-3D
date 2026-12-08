@@ -1,1 +1,1 @@
-{"name":"family-airport-city","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"three":"latest"},"devDependencies":{"vite":"latest"}}
+{"name":"family-harbor-megacity-3d","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"three":"0.181.2"},"devDependencies":{"vite":"7.2.2"}}

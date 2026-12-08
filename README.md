@@ -1,14 +1,2 @@
-# Family Airport Megacity
-
-GitHub Pages Version für das Repository Velocity-Rush-3D.
-
-- Sehr große, weitläufige Stadt mit Wohnvierteln
-- Flughafen direkt neben dem Haus
-- Eigenes Haus mit drei Stockwerken und Helikopter auf dem Dach
-- Passanten-Bots laufen unabhängig herum und folgen nicht
-- Waldviertel und Hochhausviertel
-- L ruft nur die eigene Familie
-- Vollbild-Schaltfläche
-
-Lokal: `npm install`, danach `npm run dev`.
-GitHub Pages: Source auf GitHub Actions stellen.
+# Family Harbor Megacity 3D
+Three.js-3D-Version mit Megacity, Hafen, See, Bergen, Luxushaus, Privatboot, Flughafen, Helikopter und Privatjet bis 2000 km/h.
