@@ -50,3 +50,10 @@ npm start
 Alles ist prozedural aus 3D-Formen und eigenen Texturen gebaut (keine echten
 Marken, keine fremden Bilder oder Modelle). Die Welt ist detailliert, aber
 nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
+
+## PC im Haus & Look ändern
+- Am Schreibtisch im Schlafzimmer (oder oben im Spielzimmer) mit **E/P** den PC benutzen, oder Menü-Knopf „💻 PC im Haus“.
+- Beim ersten Mal eigenes Passwort setzen (wird nur als Hash lokal gespeichert), danach Anmelden wie an einem echten PC: Desktop mit Icons, Taskleiste, Uhr, Einstellungen (Passwort ändern/sperren).
+- **🧱 BlockWelt**: eigenes Block-Spiel – Blöcke setzen/abbauen (Klick/Rechtsklick), Figur läuft und springt, Welt wird gespeichert.
+- **🏃 Obby**: 3 Parcours-Level mit Lava, Checkpoints und Ziel-Fahne (+50 € pro Level).
+- **🧑 Look ändern (L)**: Haut, Haarfarbe, Frisur/Kappe, Shirt, Hose, Schuhe – mit Vorschau, Zufalls-Look, gespeichert, sofort an der 3D-Figur und in den PC-Spielen sichtbar.

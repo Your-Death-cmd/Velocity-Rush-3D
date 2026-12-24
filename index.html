@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
-<link rel="stylesheet" href="style.css?v=20261224d"></head><body>
+<link rel="stylesheet" href="style.css?v=20261224e"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -24,13 +24,13 @@
 <h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
 <button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
 <button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button><button id="tvBtn">📺 TV-Fernbedienung (T)</button>
-<button id="firstPersonBtn">👀 1.-Person-Ansicht (V)</button><button id="shopBtn">🛒 Shop (B)</button><button id="tasksBtn">🎯 Aufgaben & Geld verdienen</button></div>
+<button id="firstPersonBtn">👀 1.-Person-Ansicht (V)</button><button id="pcBtn">💻 PC im Haus (P)</button><button id="lookBtn">🧑 Look ändern (L)</button><button id="shopBtn">🛒 Shop (B)</button><button id="tasksBtn">🎯 Aufgaben & Geld verdienen</button></div>
 <div class="keys"><b>Zu Fuß:</b> WASD · Shift rennen · Leertaste springen<br>
 <b>Auto:</b> W/S Gas/Bremse · A/D lenken · Leertaste Handbremse<br>
 <b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
 <b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br><b>T</b> TV-Fernbedienung im Haus · <b>V</b> 1.-Person-Ansicht<br>
 <b>Boot:</b> am Pier mit E einsteigen · W/S Gas · A/D lenken<br>
-<b>B</b> Shop: Autos, Möbel, Kleidung kaufen · Aufgaben = Geld verdienen<br>
+<b>B</b> Shop · <b>P</b> PC im Haus (Passwort, BlockWelt & Obby) · <b>L</b> Look ändern<br>
 Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div id="tvRemote" aria-label="TV-Fernbedienung">
 <div class="remoteHead"><span>📺 Fernbedienung</span><button id="tvClose" title="Schließen">✕</button></div>
@@ -56,6 +56,49 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="shopHead"><span>🎯 Aufgaben</span><span id="tasksMoney"></span><button id="tasksClose" title="Schließen">✕</button></div>
 <p class="shopHint">Erledige Aufgaben, dann gibt es automatisch Geld. Goldene Münzen geben je 25 €.</p>
 <div id="tasksList"></div></div>
+
+<div id="pcPanel" aria-label="PC">
+ <div class="pcTop"><span>💻 Mein PC</span><span id="pcClock"></span><button id="pcClose">✕ PC verlassen</button></div>
+ <div id="pcLock">
+   <div class="pcAvatar">🧑</div><h2 id="pcLockTitle">Willkommen!</h2>
+   <p id="pcLockHint">Setze dein eigenes PC-Passwort.</p>
+   <input id="pcPass" type="password" placeholder="Passwort" autocomplete="off">
+   <input id="pcPass2" type="password" placeholder="Passwort nochmal" autocomplete="off">
+   <button id="pcLoginBtn">🔓 Anmelden</button>
+   <div id="pcLockMsg"></div>
+   <button id="pcForgot" class="pcLink">Passwort vergessen? Zurücksetzen</button>
+ </div>
+ <div id="pcDesktop" style="display:none">
+   <div class="pcIcons">
+     <button data-pc-app="block"><span>🧱</span>BlockWelt</button>
+     <button data-pc-app="obby"><span>🏃</span>Obby</button>
+     <button data-pc-app="look"><span>🧑</span>Look ändern</button>
+     <button data-pc-app="settings"><span>⚙️</span>Einstellungen</button>
+   </div>
+   <div id="pcWindow" style="display:none">
+     <div class="pcWinHead"><b id="pcWinTitle"></b><button id="pcWinClose">✕</button></div>
+     <div id="pcGameWrap">
+       <canvas id="pcCanvas" width="720" height="420"></canvas>
+       <div id="pcGameBar"></div>
+     </div>
+     <div id="pcSettings" style="display:none">
+       <p>Passwort ändern:</p>
+       <input id="pcNewPass" type="password" placeholder="Neues Passwort">
+       <button id="pcChangePass">Passwort speichern</button>
+       <button id="pcLockBtn">🔒 PC sperren</button>
+       <div id="pcSetMsg"></div>
+     </div>
+   </div>
+   <div class="pcTaskbar"><span class="pcStart">🪟 Start</span><span id="pcTaskApp">Desktop</span><span id="pcTaskClock"></span></div>
+ </div>
+</div>
+<div id="lookPanel" aria-label="Look ändern">
+ <div class="shopHead"><span>🧑 Look ändern</span><button id="lookClose">✕</button></div>
+ <canvas id="lookPreview" width="220" height="260"></canvas>
+ <div id="lookOptions"></div>
+ <div class="btnrow"><button id="lookRandom">🎲 Zufalls-Look</button><button id="lookReset">↩ Standard</button></div>
+ <p class="shopHint">Dein Look wird gespeichert und ist sofort an deiner Figur zu sehen.</p>
+</div>
 <button id="panelToggle">☰ Menü</button>
 <div id="touch"><div class="tleft"><button id="tLeft">◀</button><button id="tRight">▶</button></div>
 <div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
@@ -99,4 +142,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261224d"></script></body></html>
+<script src="app.js?v=20261224e"></script></body></html>

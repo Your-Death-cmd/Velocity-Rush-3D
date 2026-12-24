@@ -1370,21 +1370,33 @@ const airportPos=new THREE.Vector3(330,0,0);
 
 /* ---------- Spieler & Steuerung ---------- */
 const player=new THREE.Group();scene.add(player);
-const playerMats={shirt:M(0x2563eb),cap:M(0xdc2626),pants:M(0x1f2937)};
+const playerMats={shirt:M(0x2563eb),cap:M(0xdc2626),pants:M(0x1f2937),skin:M(0xf2c49b),hair:M(0x4a2c14),shoes:M(0xffffff)};
 (function buildPlayer(){
   cyl(player,.34,.42,1.05,playerMats.shirt,0,1.05,0,14);
-  sph(player,.34,M(0xf2c49b),0,1.92,0);
-  const cap=sph(player,.37,playerMats.cap,0,2.03,0,1,.55,1);
-  box(player,.55,.08,.5,playerMats.cap,0,1.98,.38);
+  sph(player,.34,playerMats.skin,0,1.92,0);
+  player.userData.hairStyles={};
+  const capG=new THREE.Group();player.add(capG);player.userData.hairStyles.cap=capG;
+  sph(capG,.37,playerMats.cap,0,2.03,0,1,.55,1);
+  box(capG,.55,.08,.5,playerMats.cap,0,1.98,.38);
+  const spikeG=new THREE.Group();player.add(spikeG);player.userData.hairStyles.spiky=spikeG;
+  sph(spikeG,.36,playerMats.hair,0,2.05,-.03,1,.6,1);
+  for(let i=0;i<7;i++){const c=cone(spikeG,.11,.42,playerMats.hair,-.27+i*.09,2.38,(i%2?.08:-.08),8);c.rotation.z=(i-3)*.14;}
+  const longG=new THREE.Group();player.add(longG);player.userData.hairStyles.long=longG;
+  sph(longG,.37,playerMats.hair,0,2.04,-.04,1,.62,1);
+  box(longG,.68,1.05,.22,playerMats.hair,0,1.55,-.3);
+  box(longG,.18,.85,.18,playerMats.hair,-.36,1.62,.05);box(longG,.18,.85,.18,playerMats.hair,.36,1.62,.05);
+  const mohG=new THREE.Group();player.add(mohG);player.userData.hairStyles.mohawk=mohG;
+  box(mohG,.16,.55,.78,playerMats.hair,0,2.38,0);
+  player.userData.hairStyles.bald=new THREE.Group();player.add(player.userData.hairStyles.bald);
   [-.48,.48].forEach(x=>{
     const arm=cyl(player,.13,.13,.95,playerMats.shirt,x,1.12,0,10);arm.rotation.z=x>0?-.18:.18;
-    sph(player,.15,M(0xf2c49b),x*1.18,.62,0);
+    sph(player,.15,playerMats.skin,x*1.18,.62,0);
   });
   player.userData.legs=[];
   [-.2,.2].forEach(x=>{
     const leg=new THREE.Group();leg.position.set(x,.62,0);player.add(leg);
     cyl(leg,.16,.14,.62,playerMats.pants,0,-.3,0,10);
-    box(leg,.3,.16,.55,MAT.white,0,-.62,.1);
+    box(leg,.3,.16,.55,playerMats.shoes,0,-.62,.1);
     player.userData.legs.push(leg);
   });
 })();
@@ -1396,6 +1408,7 @@ const state={
 player.position.copy(state.pos);
 const keys={};
 addEventListener('keydown',e=>{
+  if(window.__vrPcOpen||window.__vrLookOpen){if(e.code==='Escape'&&window.__vrClosePanels)window.__vrClosePanels();return;}
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyE')tryEnter();
@@ -1404,6 +1417,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyT')toggleRemote();
   if(e.code==='KeyB')toggleShop();
   if(e.code==='KeyV')toggleFirstPerson();
+  if(e.code==='KeyP'&&window.__vrOpenPC)window.__vrOpenPC();
+  if(e.code==='KeyL'&&window.__vrOpenLook)window.__vrOpenLook();
   if(e.code==='Escape'){toggleShop(false);toggleTasks(false);}
   if(e.code==='KeyG'&&state.mode==='plane'&&state.vehicle){
     const u=state.vehicle.userData;u.gearDown=!u.gearDown;u.gear.visible=u.gearDown;
@@ -1448,6 +1463,7 @@ function nearestVehicle(){
 }
 function tryEnter(){
   if(state.mode!=='walk')return;
+  if(window.__vrNearPC&&window.__vrNearPC()){window.__vrOpenPC();return;}
   const v=nearestVehicle();if(!v){message('Kein Auto oder Flugzeug in der Nähe.');return;}
   state.vehicle=v;state.mode=v.userData.kind;state.cameraMode=0;
   player.visible=false;
@@ -1541,13 +1557,13 @@ document.querySelectorAll('[data-tv-channel]').forEach(b=>
 updateTVUI();
 /* ---------- Geld, Shop, Aufgaben, Münzen (gespeichert) ---------- */
 const SAVE_KEY='velocityRushSaveV1';
-const save={money:500,owned:[],tasks:[],visited:[],outfit:null,
-  stats:{car:0,plane:0,boat:0,coins:0,tv:0}};
+const save={money:500,owned:[],tasks:[],visited:[],outfit:null,look:null,pcPass:null,
+  stats:{car:0,plane:0,boat:0,coins:0,tv:0,obby:0,block:0}};
 try{const raw=localStorage.getItem(SAVE_KEY);
   if(raw){const d=JSON.parse(raw);
     if(typeof d.money==='number')save.money=d.money;
     ['owned','tasks','visited'].forEach(k=>{if(Array.isArray(d[k]))save[k]=d[k];});
-    if(d.outfit)save.outfit=d.outfit;
+    if(d.outfit)save.outfit=d.outfit; if(d.look)save.look=d.look; if(d.pcPass)save.pcPass=d.pcPass;
     if(d.stats)Object.assign(save.stats,d.stats);}
 }catch(e){}
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
@@ -1591,6 +1607,7 @@ function applyItem(item){
     playerMats.cap.color.setHex(item.cap);
     playerMats.pants.color.setHex(item.pants);
     save.outfit=item.id;
+    if(save.look){save.look.shirt='#'+item.shirt.toString(16).padStart(6,'0');save.look.cap='#'+item.cap.toString(16).padStart(6,'0');save.look.pants='#'+item.pants.toString(16).padStart(6,'0');}
   }
 }
 let shopCat='all';
@@ -1782,6 +1799,7 @@ function groundHeightAt(pos){
   return 0;
 }
 function updateWalk(dt){
+  if(window.__vrPcOpen||window.__vrLookOpen)return 0;
   const run=keys.ShiftLeft||keys.ShiftRight;
   let speed=run?11:5.6;
   if(save.owned.includes('skateboard'))speed*=1.35;
@@ -2086,9 +2104,10 @@ function animate(){
   $('altitude').textContent=Math.max(0,Math.round(state.pos.y));
   $('place').textContent=placeName(state.pos);
   if(state.mode==='walk'&&state.started){
-    const v=nearestVehicle();
-    $('prompt').style.display=v?'block':'none';
-    if(v)$('prompt').textContent='E – '+v.userData.name+' einsteigen';
+    const v=nearestVehicle();const nearPC=window.__vrNearPC&&window.__vrNearPC();
+    $('prompt').style.display=(v||nearPC)?'block':'none';
+    if(nearPC)$('prompt').textContent='E / P – 💻 PC benutzen (Passwort, BlockWelt, Obby)';
+    else if(v)$('prompt').textContent='E – '+v.userData.name+' einsteigen';
   }else $('prompt').style.display='none';
   if(audio&&gain){
     const target=soundOn?(state.mode==='walk'?.012:.05+kmh/900):0;
@@ -2113,3 +2132,333 @@ addEventListener('resize',()=>{
 });
 updateModeLabel();
 animate();
+
+/* ---------- PC im Haus (Passwort, BlockWelt, Obby) + Look ändern ---------- */
+(function pcAndLook(){
+const DEFAULT_LOOK={skin:'#f2c49b',hairColor:'#4a2c14',hair:'cap',shirt:'#2563eb',cap:'#dc2626',pants:'#1f2937',shoes:'#ffffff'};
+if(!save.look)save.look=Object.assign({},DEFAULT_LOOK);
+function hashPass(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'h'+h.toString(36)+'_'+s.length;}
+function applyLook(){
+  const L=save.look;
+  playerMats.skin.color.set(L.skin);playerMats.hair.color.set(L.hairColor);
+  playerMats.shirt.color.set(L.shirt);playerMats.cap.color.set(L.cap);
+  playerMats.pants.color.set(L.pants);playerMats.shoes.color.set(L.shoes);
+  Object.entries(player.userData.hairStyles||{}).forEach(([k,g])=>g.visible=k===L.hair);
+  drawLookPreview();
+}
+function drawLookPreview(){
+  const c=$('lookPreview');if(!c)return;const g=c.getContext('2d'),L=save.look;
+  g.clearRect(0,0,220,260);g.fillStyle='#86efac';g.fillRect(0,225,220,35);
+  g.fillStyle=L.pants;g.fillRect(88,168,18,55);g.fillRect(114,168,18,55);
+  g.fillStyle=L.shoes;g.fillRect(84,220,26,10);g.fillRect(110,220,26,10);
+  g.fillStyle=L.shirt;g.fillRect(78,105,64,68);g.fillRect(58,108,18,58);g.fillRect(144,108,18,58);
+  g.fillStyle=L.skin;g.beginPath();g.arc(110,72,34,0,7);g.fill();
+  g.fillRect(58,164,18,14);g.fillRect(144,164,18,14);
+  g.fillStyle='#111';g.beginPath();g.arc(98,70,4,0,7);g.arc(122,70,4,0,7);g.fill();
+  g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.arc(110,82,12,.15*Math.PI,.85*Math.PI);g.stroke();
+  if(L.hair==='cap'){g.fillStyle=L.cap;g.beginPath();g.arc(110,62,36,Math.PI,0);g.fill();g.fillRect(104,56,58,9);}
+  else if(L.hair==='spiky'){g.fillStyle=L.hairColor;for(let i=0;i<6;i++){g.beginPath();g.moveTo(78+i*12,52);g.lineTo(86+i*12,14+(i%2)*8);g.lineTo(94+i*12,52);g.fill();}}
+  else if(L.hair==='long'){g.fillStyle=L.hairColor;g.fillRect(72,38,76,28);g.fillRect(70,55,16,95);g.fillRect(134,55,16,95);}
+  else if(L.hair==='mohawk'){g.fillStyle=L.hairColor;g.fillRect(102,8,16,48);}
+}
+const LOOK_OPTS=[
+ ['skin','Hautfarbe',['#ffe0bd','#f2c49b','#d99a5c','#a96b3f','#6f4423']],
+ ['hairColor','Haarfarbe',['#111827','#4a2c14','#92400e','#f59e0b','#e5e7eb','#dc2626','#2563eb','#a855f7','#ec4899']],
+ ['shirt','Shirt',['#2563eb','#dc2626','#16a34a','#f59e0b','#a855f7','#ec4899','#111827','#ffffff','#14b8a6']],
+ ['cap','Kappe',['#dc2626','#111827','#2563eb','#facc15','#16a34a','#ec4899','#ffffff']],
+ ['pants','Hose',['#1f2937','#374151','#1d4ed8','#7c2d12','#14532d','#111827','#e5e7eb']],
+ ['shoes','Schuhe',['#ffffff','#111827','#dc2626','#2563eb','#f59e0b','#a855f7']]];
+function renderLook(){
+  const box=$('lookOptions');box.innerHTML='';
+  const hairRow=document.createElement('div');hairRow.className='lookRow';
+  hairRow.innerHTML='<b>💇 Frisur / Kappe</b>';
+  const hb=document.createElement('div');hb.className='hairBtns';
+  [['cap','🧢 Kappe'],['spiky','⚡ Stachelhaare'],['long','💁 Lange Haare'],['mohawk','🔥 Irokese'],['bald','😀 Glatze']].forEach(([id,label])=>{
+    const b=document.createElement('button');b.textContent=label;
+    b.classList.toggle('active',save.look.hair===id);
+    b.onclick=()=>{save.look.hair=id;saveGame();applyLook();renderLook();};
+    hb.appendChild(b);});
+  hairRow.appendChild(hb);box.appendChild(hairRow);
+  LOOK_OPTS.forEach(([key,label,colors])=>{
+    const row=document.createElement('div');row.className='lookRow';
+    row.innerHTML='<b>'+label+'</b>';
+    const sw=document.createElement('div');sw.className='swatches';
+    colors.forEach(col=>{
+      const b=document.createElement('button');b.style.background=col;b.title=col;
+      b.classList.toggle('active',save.look[key]===col);
+      b.onclick=()=>{save.look[key]=col;saveGame();applyLook();renderLook();};
+      sw.appendChild(b);});
+    row.appendChild(sw);box.appendChild(row);
+  });
+  drawLookPreview();
+}
+function openLook(show){
+  const p=$('lookPanel');const open=show===undefined?!p.classList.contains('open'):show;
+  p.classList.toggle('open',open);window.__vrLookOpen=open;
+  if(open)renderLook();
+}
+$('lookBtn').addEventListener('click',()=>openLook());
+$('lookClose').addEventListener('click',()=>openLook(false));
+$('lookRandom').addEventListener('click',()=>{
+  LOOK_OPTS.forEach(([k,,cols])=>save.look[k]=cols[Math.floor(Math.random()*cols.length)]);
+  save.look.hair=['cap','spiky','long','mohawk','bald'][Math.floor(Math.random()*5)];
+  saveGame();applyLook();renderLook();message('🎲 Neuer Zufalls-Look!');
+});
+$('lookReset').addEventListener('click',()=>{save.look=Object.assign({},DEFAULT_LOOK);saveGame();applyLook();renderLook();});
+window.__vrOpenLook=openLook;
+
+/* PC-Standorte im Haus: Schreibtisch Schlafzimmer, Spielzimmer oben, Schreibtisch oben */
+const PC_SPOTS=[[79.8,79,0],[80,80.5,5.2],[101.5,88,5.2]];
+window.__vrNearPC=function(){
+  return state.mode==='walk'&&PC_SPOTS.some(s=>
+    Math.hypot(state.pos.x-s[0],state.pos.z-s[1])<4.2&&Math.abs(state.pos.y-s[2])<2.6);
+};
+let pcUnlocked=false,pcApp=null,pcTimer=null;
+function pcClock(){
+  const t=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  $('pcClock').textContent=t;$('pcTaskClock').textContent=t;
+}
+function showLock(){
+  pcUnlocked=false;stopGame();
+  $('pcLock').style.display='block';$('pcDesktop').style.display='none';
+  $('pcPass').value='';$('pcPass2').value='';$('pcLockMsg').textContent='';
+  if(save.pcPass){$('pcLockTitle').textContent='Willkommen zurück!';
+    $('pcLockHint').textContent='Gib dein PC-Passwort ein.';
+    $('pcPass2').style.display='none';$('pcLoginBtn').textContent='🔓 Anmelden';}
+  else{$('pcLockTitle').textContent='Neuer PC!';
+    $('pcLockHint').textContent='Setze dein eigenes Passwort (mind. 3 Zeichen). Merke es dir gut!';
+    $('pcPass2').style.display='block';$('pcLoginBtn').textContent='💾 Passwort setzen & anmelden';}
+}
+function showDesktop(){
+  pcUnlocked=true;$('pcLock').style.display='none';$('pcDesktop').style.display='block';
+  $('pcWindow').style.display='none';$('pcTaskApp').textContent='Desktop';pcApp=null;
+}
+function openPC(){
+  if(state.mode!=='walk'){message('Steige erst aus, dann kannst du an den PC im Haus.');return;}
+  if(!window.__vrNearPC()){
+    state.pos.set(79.8,0,81.5);state.yaw=0;state.velY=0;
+    message('💻 Du sitzt jetzt am PC in deinem Haus. Passwort eingeben!');
+  }
+  $('pcPanel').classList.add('open');window.__vrPcOpen=true;pcClock();
+  clearInterval(pcTimer);pcTimer=setInterval(pcClock,5000);
+  if(pcUnlocked)showDesktop();else showLock();
+  setTimeout(()=>$('pcPass').focus(),60);
+}
+function closePC(){
+  stopGame();$('pcPanel').classList.remove('open');window.__vrPcOpen=false;
+  clearInterval(pcTimer);
+  message('PC verlassen. WASD laufen, E einsteigen.');
+}
+window.__vrOpenPC=openPC;
+window.__vrClosePanels=function(){if(window.__vrPcOpen)closePC();openLook(false);};
+$('pcBtn').addEventListener('click',openPC);
+$('pcClose').addEventListener('click',closePC);
+$('pcLoginBtn').addEventListener('click',()=>{
+  const pw=$('pcPass').value;
+  if(!save.pcPass){
+    if(pw.length<3){$('pcLockMsg').textContent='Passwort braucht mind. 3 Zeichen.';return;}
+    if(pw!==$('pcPass2').value){$('pcLockMsg').textContent='Die Passwörter sind nicht gleich!';return;}
+    save.pcPass=hashPass(pw);saveGame();showDesktop();
+    message('🔐 PC-Passwort gesetzt. Viel Spaß mit BlockWelt & Obby!');
+  }else if(hashPass(pw)===save.pcPass){showDesktop();message('🔓 Am PC angemeldet!');}
+  else $('pcLockMsg').textContent='❌ Falsches Passwort! Nochmal versuchen.';
+});
+$('pcPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('pcLoginBtn').click();e.stopPropagation();});
+$('pcPass2').addEventListener('keydown',e=>{if(e.key==='Enter')$('pcLoginBtn').click();e.stopPropagation();});
+$('pcForgot').addEventListener('click',()=>{
+  if(!save.pcPass)return;
+  save.pcPass=null;saveGame();showLock();
+  $('pcLockMsg').textContent='Passwort zurückgesetzt – setze ein neues.';
+});
+$('pcChangePass').addEventListener('click',()=>{
+  const pw=$('pcNewPass').value;
+  if(pw.length<3){$('pcSetMsg').textContent='Mind. 3 Zeichen!';return;}
+  save.pcPass=hashPass(pw);saveGame();$('pcNewPass').value='';
+  $('pcSetMsg').textContent='✅ Neues Passwort gespeichert.';
+});
+$('pcLockBtn').addEventListener('click',showLock);
+
+/* --- Mini-Spiele auf dem PC (eigene Spiele, keine Marken) --- */
+const cv=$('pcCanvas'),ctx=cv.getContext('2d');
+let raf=null,gameKeys={},lastT=0;
+addEventListener('keydown',e=>{if(window.__vrPcOpen&&pcApp){gameKeys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();}});
+addEventListener('keyup',e=>gameKeys[e.code]=false);
+function stopGame(){if(raf)cancelAnimationFrame(raf);raf=null;gameKeys={};}
+function openApp(app){
+  stopGame();pcApp=app;
+  $('pcWindow').style.display='flex';
+  $('pcSettings').style.display=app==='settings'?'block':'none';
+  $('pcGameWrap').style.display=app==='settings'?'none':'flex';
+  const titles={block:'🧱 BlockWelt – baue deine Welt!',obby:'🏃 Obby – springe ins Ziel!',settings:'⚙️ Einstellungen'};
+  $('pcWinTitle').textContent=titles[app];$('pcTaskApp').textContent=titles[app];
+  if(app==='block')startBlock();else if(app==='obby')startObby();
+}
+document.querySelectorAll('[data-pc-app]').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.pcApp==='look'){closePC();openLook(true);}else openApp(b.dataset.pcApp);
+}));
+$('pcWinClose').addEventListener('click',()=>{stopGame();pcApp=null;
+  $('pcWindow').style.display='none';$('pcTaskApp').textContent='Desktop';});
+
+/* BlockWelt: Blöcke abbauen/bauen, Figur läuft & springt */
+const BW={cols:36,rows:21,cell:20,grid:null,sel:'grass',mode:'place',
+  px:60,py:200,vy:0,onGround:false,
+  types:{grass:'#22c55e',dirt:'#92400e',stone:'#9ca3af',wood:'#b45309',leaves:'#15803d',sand:'#fde68a',glass:'#bae6fd',brick:'#b91c1c',gold:'#fbbf24'}};
+function bwInit(){
+  try{const d=JSON.parse(localStorage.getItem('vrBlockWelt')||'null');
+    if(d&&d.length===BW.rows)BW.grid=d;}catch(e){}
+  if(!BW.grid){BW.grid=[];
+    for(let y=0;y<BW.rows;y++){BW.grid.push([]);
+      for(let x=0;x<BW.cols;x++)
+        BW.grid[y].push(y===16?'grass':y>16?(y<19?'dirt':'stone'):null);}
+    // Baum + kleines Haus
+    for(let y=12;y<16;y++)BW.grid[y][6]='wood';
+    for(let y=10;y<12;y++)for(let x=4;x<9;x++)BW.grid[y][x]='leaves';
+    for(let y=12;y<16;y++){BW.grid[y][24]='brick';BW.grid[y][29]='brick';}
+    for(let x=23;x<31;x++)BW.grid[11][x]='wood';
+    BW.grid[13][26]='glass';BW.grid[13][27]='glass';
+  }
+}
+function bwSave(){try{localStorage.setItem('vrBlockWelt',JSON.stringify(BW.grid));}catch(e){}}
+function startBlock(){
+  bwInit();BW.px=60;BW.py=280;BW.vy=0;
+  const bar=$('pcGameBar');bar.innerHTML='';
+  const info=document.createElement('span');
+  info.textContent='A/D laufen · W/Leertaste springen · Klick = Block setzen, Rechtsklick = abbauen:';
+  bar.appendChild(info);
+  Object.entries(BW.types).forEach(([id,col])=>{
+    const b=document.createElement('button');b.textContent='⬛';b.style.color=col;b.title=id;
+    b.classList.toggle('active',BW.sel===id);
+    b.onclick=()=>{BW.sel=id;startBlockBarOnly();};b.dataset.bw=id;bar.appendChild(b);});
+  const reset=document.createElement('button');reset.textContent='🗑️ Welt neu';
+  reset.onclick=()=>{BW.grid=null;try{localStorage.removeItem('vrBlockWelt');}catch(e){}bwInit();};
+  bar.appendChild(reset);
+  function startBlockBarOnly(){bar.querySelectorAll('[data-bw]').forEach(b=>
+    b.classList.toggle('active',b.dataset.bw===BW.sel));}
+  cv.oncontextmenu=e=>e.preventDefault();
+  cv.onpointerdown=e=>{
+    if(pcApp!=='block')return;
+    const r=cv.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)/r.width*cv.width/BW.cell);
+    const y=Math.floor((e.clientY-r.top)/r.height*cv.height/BW.cell);
+    if(x<0||y<0||x>=BW.cols||y>=BW.rows)return;
+    if(e.button===2||BW.grid[y][x]===BW.sel&&e.shiftKey)BW.grid[y][x]=null;
+    else if(!BW.grid[y][x]){BW.grid[y][x]=BW.sel;save.stats.block=(save.stats.block||0)+1;saveGame();}
+    else BW.grid[y][x]=null;
+    bwSave();
+  };
+  lastT=performance.now();
+  const loop=t=>{if(pcApp!=='block')return;raf=requestAnimationFrame(loop);
+    const dt=Math.min(.033,(t-lastT)/1000);lastT=t;
+    const sp=190;
+    if(gameKeys.KeyA||gameKeys.ArrowLeft)BW.px-=sp*dt;
+    if(gameKeys.KeyD||gameKeys.ArrowRight)BW.px+=sp*dt;
+    BW.px=clamp(BW.px,4,cv.width-24);
+    if((gameKeys.KeyW||gameKeys.ArrowUp||gameKeys.Space)&&BW.onGround){BW.vy=-430;BW.onGround=false;}
+    BW.vy+=1150*dt;BW.py+=BW.vy*dt;BW.onGround=false;
+    const feetY=BW.py+38,cellX=Math.floor((BW.px+10)/BW.cell),cellY=Math.floor(feetY/BW.cell);
+    if(BW.vy>=0&&cellY<BW.rows&&BW.grid[cellY]&&BW.grid[cellY][cellX]){
+      BW.py=cellY*BW.cell-38;BW.vy=0;BW.onGround=true;}
+    if(BW.py>cv.height-40){BW.py=cv.height-40;BW.vy=0;BW.onGround=true;}
+    // zeichnen
+    ctx.fillStyle='#87ceeb';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(650,55,30,0,7);ctx.fill();
+    ctx.fillStyle='#fff';[[90,55],[300,40],[520,75]].forEach(p=>{
+      ctx.beginPath();ctx.arc(p[0],p[1],24,0,7);ctx.arc(p[0]+28,p[1]+4,19,0,7);ctx.fill();});
+    for(let y=0;y<BW.rows;y++)for(let x=0;x<BW.cols;x++){
+      const b=BW.grid[y][x];if(!b)continue;
+      ctx.fillStyle=BW.types[b];ctx.fillRect(x*BW.cell,y*BW.cell,BW.cell-1,BW.cell-1);
+      if(b==='grass'){ctx.fillStyle='#92400e';ctx.fillRect(x*BW.cell,y*BW.cell+7,BW.cell-1,12);}
+      if(b==='gold'){ctx.fillStyle='#fff7cc';ctx.fillRect(x*BW.cell+4,y*BW.cell+4,5,5);}
+    }
+    // Figur mit deinem Look
+    const L=save.look;
+    ctx.fillStyle=L.pants;ctx.fillRect(BW.px+2,BW.py+24,7,14);ctx.fillRect(BW.px+11,BW.py+24,7,14);
+    ctx.fillStyle=L.shirt;ctx.fillRect(BW.px,BW.py+10,20,16);
+    ctx.fillStyle=L.skin;ctx.fillRect(BW.px+2,BW.py-4,16,15);
+    ctx.fillStyle=L.hair==='cap'?L.cap:L.hairColor;ctx.fillRect(BW.px+1,BW.py-7,18,7);
+    ctx.fillStyle='#111';ctx.fillRect(BW.px+6,BW.py+2,3,3);ctx.fillRect(BW.px+12,BW.py+2,3,3);
+  };
+  raf=requestAnimationFrame(loop);
+}
+
+/* Obby: Parcours mit Lava, Checkpoints, Ziel */
+const OB={level:0,px:40,py:300,vy:0,onGround:false,cp:0,time:0,done:false};
+const OB_LEVELS=[
+ {name:'Level 1: Erste Sprünge',plats:[[0,380,180,40],[220,340,110,18],[370,300,110,18],[520,340,200,80]],
+  lava:[[180,405,340,15]],goal:[640,285],cps:[[390,265]]},
+ {name:'Level 2: Lava-Sprung',plats:[[0,380,140,40],[190,320,90,16],[330,270,90,16],[470,320,90,16],[600,270,120,150]],
+  lava:[[140,405,460,15]],goal:[655,215],cps:[[350,235],[490,285]]},
+ {name:'Level 3: Treppe zum Himmel',plats:[[0,380,120,40],[160,340,80,15],[280,300,80,15],[400,260,80,15],[520,220,80,15],[620,180,100,15]],
+  lava:[[120,405,600,15]],goal:[665,125],cps:[[300,265],[540,185]]}];
+function obReset(toCp){
+  const lv=OB_LEVELS[OB.level];
+  if(toCp&&OB.cp>0){OB.px=lv.cps[OB.cp-1][0];OB.py=lv.cps[OB.cp-1][1];}
+  else{OB.px=40;OB.py=330;OB.cp=0;OB.time=0;}
+  OB.vy=0;OB.done=false;
+}
+function startObby(){
+  OB.level=Math.min(save.stats.obby||0,OB_LEVELS.length-1);obReset(false);
+  const bar=$('pcGameBar');bar.innerHTML='';
+  const info=document.createElement('span');
+  info.textContent='A/D laufen · W/Leertaste springen · Lava = zurück zum Checkpoint · Fahne = Ziel (+50 €)!';
+  bar.appendChild(info);
+  OB_LEVELS.forEach((lv,i)=>{
+    const b=document.createElement('button');b.textContent='Level '+(i+1);
+    b.onclick=()=>{OB.level=i;obReset(false);};bar.appendChild(b);});
+  const restart=document.createElement('button');restart.textContent='↻ Neustart';
+  restart.onclick=()=>obReset(false);bar.appendChild(restart);
+  cv.onpointerdown=null;cv.oncontextmenu=null;
+  lastT=performance.now();
+  const loop=t=>{if(pcApp!=='obby')return;raf=requestAnimationFrame(loop);
+    const dt=Math.min(.033,(t-lastT)/1000);lastT=t;
+    const lv=OB_LEVELS[OB.level];
+    if(!OB.done)OB.time+=dt;
+    const sp=230;
+    if(gameKeys.KeyA||gameKeys.ArrowLeft)OB.px-=sp*dt;
+    if(gameKeys.KeyD||gameKeys.ArrowRight)OB.px+=sp*dt;
+    OB.px=clamp(OB.px,2,cv.width-24);
+    if((gameKeys.KeyW||gameKeys.ArrowUp||gameKeys.Space)&&OB.onGround){OB.vy=-520;OB.onGround=false;}
+    OB.vy+=1300*dt;OB.py+=OB.vy*dt;OB.onGround=false;
+    lv.plats.forEach(p=>{
+      if(OB.px+20>p[0]&&OB.px<p[0]+p[2]&&OB.py+38>=p[1]&&OB.py+38<=p[1]+22&&OB.vy>=0){
+        OB.py=p[1]-38;OB.vy=0;OB.onGround=true;}});
+    lv.lava.forEach(l=>{
+      if(OB.px+18>l[0]&&OB.px<l[0]+l[2]&&OB.py+38>l[1])obReset(true);});
+    if(OB.py>cv.height)obReset(true);
+    lv.cps.forEach((c,i)=>{
+      if(Math.hypot(OB.px-c[0],OB.py-c[1])<42&&OB.cp<i+1)OB.cp=i+1;});
+    if(!OB.done&&Math.hypot(OB.px-lv.goal[0],OB.py-lv.goal[1])<44){
+      OB.done=true;
+      if((save.stats.obby||0)<=OB.level){save.stats.obby=OB.level+1;saveGame();earn(50,'Obby '+lv.name+' geschafft 🏃');}
+      setTimeout(()=>{if(pcApp==='obby'){
+        OB.level=Math.min(OB.level+1,OB_LEVELS.length-1);obReset(false);}},1600);
+    }
+    ctx.fillStyle='#1e3a8a';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#fff';for(let i=0;i<40;i++)ctx.fillRect((i*97)%720,(i*53)%200,3,3);
+    ctx.fillStyle='#f8fafc';ctx.font='bold 22px Arial';
+    ctx.fillText(lv.name+'   ⏱ '+OB.time.toFixed(1)+' s',18,34);
+    lv.plats.forEach(p=>{ctx.fillStyle='#22c55e';ctx.fillRect(p[0],p[1],p[2],Math.min(p[3],18));
+      ctx.fillStyle='#78716c';ctx.fillRect(p[0],p[1]+18,p[2],Math.max(0,p[3]-18));});
+    lv.lava.forEach(l=>{ctx.fillStyle='#ef4444';ctx.fillRect(l[0],l[1],l[2],l[3]);
+      ctx.fillStyle='#f97316';for(let x=l[0]+8;x<l[0]+l[2];x+=34)
+        ctx.fillRect(x,l[1]+3+Math.sin(t/180+x)*2,16,5);});
+    lv.cps.forEach((c,i)=>{ctx.fillStyle=OB.cp>i?'#22c55e':'#94a3b8';
+      ctx.fillRect(c[0],c[1],5,38);ctx.beginPath();
+      ctx.moveTo(c[0]+5,c[1]);ctx.lineTo(c[0]+30,c[1]+9);ctx.lineTo(c[0]+5,c[1]+18);ctx.fill();});
+    ctx.fillStyle='#fbbf24';ctx.fillRect(lv.goal[0],lv.goal[1],6,55);
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(lv.goal[0]+6,lv.goal[1]);
+    ctx.lineTo(lv.goal[0]+42,lv.goal[1]+13);ctx.lineTo(lv.goal[0]+6,lv.goal[1]+26);ctx.fill();
+    const L=save.look;
+    ctx.fillStyle=L.pants;ctx.fillRect(OB.px+2,OB.py+24,7,14);ctx.fillRect(OB.px+11,OB.py+24,7,14);
+    ctx.fillStyle=L.shirt;ctx.fillRect(OB.px,OB.py+10,20,16);
+    ctx.fillStyle=L.skin;ctx.fillRect(OB.px+2,OB.py-4,16,15);
+    ctx.fillStyle=L.hair==='cap'?L.cap:L.hairColor;ctx.fillRect(OB.px+1,OB.py-7,18,7);
+    if(OB.done){ctx.fillStyle='#00000088';ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.fillStyle='#fde68a';ctx.font='bold 44px Arial';ctx.textAlign='center';
+      ctx.fillText('🎉 GESCHAFFT!',cv.width/2,200);ctx.textAlign='left';}
+  };
+  raf=requestAnimationFrame(loop);
+}
+applyLook();
+})();
