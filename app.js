@@ -2135,6 +2135,9 @@ const TASKS=[
  {id:'billard-1',icon:'🎱',name:'Versenke eine Billardkugel (Tisch im 2. Stock, E)',reward:100,check:()=>save.stats.billard>=1,prog:()=>Math.min(1,save.stats.billard)+' / 1 Kugel'},
  {id:'swim-1',icon:'🏊',name:'Gehe baden: Pool, Wanne oder Meer (E)',reward:80,check:()=>save.stats.swim>=1},
  {id:'family-talk',icon:'👨‍👩‍👧‍👦',name:'Rede mit deiner Familie im Haus (E), F = folgen',reward:80,check:()=>save.stats.family>=1},
+ {id:'prison-kantine',icon:'🍽️',name:'Iss in der Gefängnis-Kantine (E an den Tischen)',reward:60,check:()=>(save.stats.prisonFood||0)>=1},
+ {id:'prison-duschen',icon:'🚿',name:'Dusche im Gefängnis (E bei den Duschen)',reward:60,check:()=>(save.stats.prisonShower||0)>=1},
+ {id:'prison-besuch',icon:'👨‍👩‍👧',name:'Sprich im Besuchsraum durchs Glas (E)',reward:80,check:()=>(save.stats.prisonVisit||0)>=1},
  {id:'prison-escape',icon:'🔑',name:'Brich aus dem Gefängnis aus: Wächter-Schlüssel nehmen (E am Gitter) und durchs Tor raus!',reward:250,check:()=>(save.stats.prison||0)>=1}
 ];
 function renderTasks(){
@@ -2604,6 +2607,13 @@ function updateAI(dt){
   }
 }
 function placeName(p){
+  if(p.x>-266&&p.x<-204&&p.z>-84&&p.z<-36){
+    if(p.x<-246&&p.z<-46)return'Gefängnis Kantine';
+    if(p.x<-246)return'Gefängnis Duschen';
+    if(p.x>-220&&p.z>-55)return'Gefängnis Besuch';
+    if(p.z<-62)return'Gefängnis Zellenblock';
+    return'Gefängnis Hof';
+  }
   if(p.x<-192&&p.z>-92&&p.z<-28)return'Gefängnis';
   if(p.x>225)return'Flughafen';
     if(Math.hypot(p.x-86,p.z-90)<26)return'Mein Haus';
@@ -3221,7 +3231,7 @@ const PRISON={x1:-266,x2:-204,z1:-84,z2:-36,gateX:-204,gateZ:-60,
 const prison={phase:'none',prisoner:false,handcuffs:false,hasKey:false,lying:false,
   cellLocked:true,corridorLocked:true,gateLocked:true,timer:0,car:null,waypoints:[],
   wpI:0,guardDir:1,guardPause:0,guardHint:false,caughtCooldown:0,sentence:'lebenslang'};
-window.__vrPrison=prison;
+window.__vrPrison=prison;window.__vrState=state;
 
 /* --- Handschellen + Schlüssel an der Spielerfigur --- */
 const cuffGroup=new THREE.Group();cuffGroup.visible=false;player.add(cuffGroup);
@@ -3435,6 +3445,345 @@ const officer=uniformPerson(0x2563eb,0x1d4ed8,'POLIZIST','#1d4ed8');
 officer.visible=false;officer.position.set(-196,0,-52);
 prison.officer=officer;
 
+/* ===== Gefängnis realistischer: Kantine, Duschen, Besuch, Kameras, Wachen =====
+   Westbau: Kantine (Norden) + Duschen (Süden). Ostbau: Besuchsraum.
+   Sport-Hof dazwischen, Ausbruchsweg (Korridor -> Tor, z=-60) bleibt frei. */
+const PRISON_SPOTS={
+  kantine:{x:-252,z:-50.5,label:'🍽️ Kantine'},
+  duschen:{x:-255,z:-41.5,label:'🚿 Duschen'},
+  besuch:{x:-215.5,z:-46,label:'👨‍👩‍👧 Besuch'}
+};
+prison.spots=PRISON_SPOTS;
+const prisonReal={cameras:[],searchlights:[],guards:[],prisoners:[],steam:[],leds:[],clockHands:[]};
+prison.real=prisonReal;
+(function buildPrisonRealism(){
+  const wallMat=M(0x9aa3ad,{map:TEX.concrete,roughness:.95});
+  const darkMat=M(0x475569,{map:TEX.concrete,roughness:.95});
+  const barMat=M(0x1f2937,{roughness:.35,metalness:.65});
+  const steel=M(0x9fb3c8,{roughness:.25,metalness:.8});
+  const tileMat=M(0xdbeafe,{roughness:.35});
+  const orange=M(0xf97316,{roughness:.9});
+  function wallSeg(x,z,w,d,h,mat){
+    box(world,w,h||4.2,d,mat||wallMat,x,(h||4.2)/2,z);collide(x,z,w,d);
+  }
+  function roofBeams(cx,cz,w,d){
+    box(world,w+.8,.35,d+.8,M(0x334155,{transparent:true,opacity:.42}),cx,4.45,cz);
+    box(world,w,.18,d,M(0x334155),cx,4.25,cz);
+    for(let x=cx-w/2+2;x<cx+w/2;x+=4)sph(world,.26,MAT.warmWindow,x,3.95,cz);
+  }
+  function bars(x,z,w,ry){
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;world.add(g);
+    box(g,w,.18,.14,barMat,0,3.05,0);box(g,w,.18,.14,barMat,0,.3,0);
+    box(g,w,.14,.12,barMat,0,1.7,0);
+    for(let bx=-w/2+.25;bx<w/2;bx+=.45)cyl(g,.045,.045,2.9,barMat,bx,1.65,0,8);
+    return g;
+  }
+  function camera(x,y,z,ry,label){
+    const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;world.add(g);
+    box(g,.16,.16,.8,barMat,0,.25,-.25);
+    const head=new THREE.Group();g.add(head);
+    const body=cyl(head,.24,.3,.95,MAT.white,0,0,.25,14);body.rotation.x=Math.PI/2;
+    const lens=cyl(head,.17,.17,.12,M(0x0ea5e9,{emissive:0x0369a1,emissiveIntensity:.8}),0,0,.78,14);
+    lens.rotation.x=Math.PI/2;
+    box(head,.62,.14,.8,darkMat,0,.3,.22);
+    const led=sph(head,.09,M(0xff2222,{emissive:0xff0000,emissiveIntensity:2}),.28,.18,.62);
+    prisonReal.cameras.push({group:g,head,base:ry,phase:Math.random()*6});
+    prisonReal.leds.push(led);
+    if(label)sign(world,'📹 KAMERA',3.6,.85,x,y-.85,z,ry,'#111827','#fca5a5');
+    return g;
+  }
+  function prisoner(x,z,ry,name,shirt){
+    const npc=makePerson({shirt:shirt||0xf97316,pants:shirt||0xf97316,hair:0x111827,cap:shirt||0xf97316,scale:.98});
+    npc.position.set(x,0,z);npc.rotation.y=ry||0;
+    box(npc,.55,.18,.06,MAT.white,0,1.28,.43);
+    if(name)sign(npc,name,1.8,.5,0,2.75,0,0,'#7c2d12','#ffffff');
+    prisonReal.prisoners.push({mesh:npc,baseY:0,phase:Math.random()*6});
+    return npc;
+  }
+  function extraGuard(x,z,ry,label,route,speed){
+    const npc=uniformPerson(0x1e3a5f,0x111827,label||'WACHE','#1e3a5f');
+    npc.position.set(x,0,z);npc.rotation.y=ry||0;
+    box(npc,.12,.55,.12,barMat,.58,.72,.18);              // Funkgerät/Taschenlampe
+    sph(npc,.11,MAT.warmWindow,.58,.42,.18);
+    box(npc,.3,.42,.08,M(0xfacc15),-.24,1.3,.43);          // Abzeichen
+    prisonReal.guards.push({mesh:npc,route:route||null,wp:0,speed:speed||2.1,pause:0});
+    return npc;
+  }
+
+  /* --- Stacheldraht + Zaun + Kameras an allen Mauern --- */
+  function barbedWire(x1,z1,x2,z2){
+    const len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.floor(len/2.2));
+    for(let i=0;i<=n;i++){
+      const t=i/n,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;
+      const coil=new THREE.Mesh(new THREE.TorusGeometry(.55,.055,7,18),steel);
+      coil.position.set(x,5.25,z);
+      coil.rotation.y=Math.atan2(x2-x1,z2-z1)+Math.PI/2;
+      coil.castShadow=true;world.add(coil);
+      const arm=cyl(world,.05,.05,1.5,barMat,x,4.95,z,7);
+      arm.rotation.z=.65;arm.rotation.y=Math.atan2(x2-x1,z2-z1);
+    }
+    // drei Spanndrähte
+    [.0,.32,.64].forEach(off=>{
+      const wire=cyl(world,.025,.025,len,steel,(x1+x2)/2,4.95+off,(z1+z2)/2,6);
+      wire.rotation.z=Math.PI/2;wire.rotation.y=-Math.atan2(z2-z1,x2-x1);
+    });
+  }
+  barbedWire(-265,-84,-205,-84);barbedWire(-265,-36,-205,-36);
+  barbedWire(-266,-83,-266,-37);
+  barbedWire(-204,-83,-204,-64);barbedWire(-204,-56,-204,-37);
+  sign(world,'⚠️ STACHELDRAHT',7,1.25,-235,3.5,-35.25,0,'#7f1d1d','#ffffff');
+  sign(world,'📹 VIDEOÜBERWACHUNG',8,1.25,-235,3.5,-84.75,Math.PI,'#111827','#fca5a5');
+  sign(world,'⛔ BETRETEN VERBOTEN',8,1.25,-267,3.2,-60,-Math.PI/2,'#7f1d1d','#ffffff');
+  // Innenzaun (Maschendraht-Andeutung) vor Süd-/Nordmauer, ohne Weg zu blockieren
+  const fenceTex=tex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(190,200,212,.95)';
+    g.lineWidth=3;for(let i=-h;i<w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();
+    g.beginPath();g.moveTo(i+h,0);g.lineTo(i,h);g.stroke();}},40,2);
+  const fenceMat=new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,side:THREE.DoubleSide,alphaTest:.08});
+  [[-233,-37.6,26,0]].forEach(f=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(f[2],2.8),fenceMat);
+    m.position.set(f[0],1.7,f[1]);world.add(m);
+    for(let x=f[0]-f[2]/2;x<=f[0]+f[2]/2;x+=5.8)cyl(world,.07,.07,3.2,steel,x,1.6,f[1],8);
+  });
+  camera(-206,4.1,-64,Math.PI/2,true);camera(-206,4.1,-56,Math.PI/2,false);
+  camera(-235,4.2,-37,Math.PI,true);camera(-235,4.2,-83,0,false);
+  camera(-264,4.1,-60,Math.PI/2,true);camera(-211,4.1,-61.2,0,false);
+  camera(-241,4.1,-69.2,0,false);
+
+  /* --- Wachtürme: Wachen, Suchscheinwerfer, Geländer --- */
+  [[-263,-81],[-207,-81],[-263,-39],[-207,-39]].forEach((p,i)=>{
+    const g=extraGuard(p[0],p[1],i%2?Math.PI/2:-Math.PI/2,'TURMWACHE',null);
+    g.position.y=7.05;
+    for(let k=0;k<8;k++){
+      const a=k/8*Math.PI*2;
+      cyl(world,.04,.04,1,steel,p[0]+Math.sin(a)*1.85,7.6,p[1]+Math.cos(a)*1.85,6);
+    }
+    const rail=new THREE.Mesh(new THREE.TorusGeometry(1.85,.045,7,28),steel);
+    rail.position.set(p[0],8.1,p[1]);rail.rotation.x=Math.PI/2;world.add(rail);
+    const pivot=new THREE.Group();pivot.position.set(p[0],7.25,p[1]);world.add(pivot);
+    const lamp=cyl(pivot,.42,.55,.8,MAT.dark,0,0,.75,14);lamp.rotation.x=Math.PI/2;
+    sph(pivot,.34,MAT.warmWindow,0,0,1.18);
+    const beam=cone(pivot,2.6,17,M(0xfff2b0,{transparent:true,opacity:.16,emissive:0xffdf80,emissiveIntensity:.5}),0,-2.4,8.6,20);
+    beam.rotation.x=Math.PI/2+.28;beam.castShadow=false;
+    prisonReal.searchlights.push({pivot,phase:i*1.7,guard:g});
+  });
+
+  /* --- Zellen realistischer: Etagenbett, Regal, Spiegel, Essenklappe --- */
+  [-256,-244,-232,-220].forEach((cx,i)=>{
+    const bx=cx-3.6,bz=-77.2;
+    // oberes Bett + Leiter
+    box(world,2.1,.35,4.4,M(0x4b5563),bx,2.15,bz);
+    box(world,1.9,.28,4.1,M(0xe5e7eb),bx,2.42,bz);
+    box(world,1.95,.2,2.8,M(i%2?0x2563eb:0xdc2626,{map:TEX.blanket2}),bx,2.6,bz+.55);
+    box(world,1.5,.28,1,MAT.white,bx,2.66,bz-1.55);
+    [-.75,.75].forEach(dx=>cyl(world,.06,.06,2.5,steel,bx+dx,1.25,bz+2.35,8));
+    for(let s=0;s<5;s++)box(world,1.5,.08,.12,steel,bx,.45+s*.48,bz+2.35);
+    // Regal mit Büchern, Becher, Foto, Lampe
+    box(world,3.4,.14,.75,MAT.wood,cx+1.4,2.25,-79.35);
+    for(let b=0;b<7;b++)box(world,.32,.72,.48,M([0xdc2626,0x2563eb,0x16a34a,0xf59e0b,0x7c3aed][b%5]),cx+.15+b*.38,2.68,-79.35);
+    cyl(world,.17,.14,.34,MAT.white,cx+2.75,2.5,-79.3,12);
+    sign(world,i===1?'❤️ FAMILIE':'📷 FOTO',2,.8,cx-1.8,3,-79.42,0,'#ffffff','#334155');
+    sph(world,.24,MAT.warmWindow,cx+4.9,3.55,-78.8);
+    // Spiegel, Zahnbürste, Handtuch, Eimer, Schuhe, Kleidung
+    box(world,1.15,1.5,.08,MAT.chrome,cx+4.4,2.35,-79.42);
+    box(world,.12,.55,.12,MAT.blue,cx+4.05,1.45,-75.15);
+    box(world,.75,1.15,.12,M(0x93c5fd),cx+5.35,1.85,-77.6);
+    cyl(world,.42,.34,.62,M(0x64748b),cx+5.2,.32,-72.3,14);
+    box(world,.55,.22,1,MAT.black,cx-1.4,.12,-72.2);box(world,.55,.22,1,MAT.black,cx-.65,.12,-72.2);
+    box(world,.95,1.25,.16,orange,cx-5.35,2.15,-74.5);
+    // Essenklappe + Schloss + Nummer an der Gittertür
+    const doorX=i===1?PRISON.cell.doorX:cx+3;
+    box(world,1.15,.55,.12,steel,doorX,.82,-69.82);
+    box(world,.42,.5,.22,MAT.gold,doorX+1.05,1.55,-69.78);
+    sign(world,'NR. '+(i+1),1.7,.65,doorX-1.7,2.65,-69.8,0,'#facc15','#111827');
+    // Risse / Striche / Teppich / Lüftung / Rohre
+    plane(world,4.6,5.6,M(i%2?0x475569:0x7f1d1d,{roughness:1}),cx,.13,-74.8);
+    box(world,2.2,.75,.14,darkMat,cx-3.8,3.85,-79.42);
+    for(let v=0;v<5;v++)box(world,1.9,.08,.06,barMat,cx-3.8,3.62+v*.14,-79.32);
+    const pipe=cyl(world,.13,.13,9.6,steel,cx+5.55,3.65,-75,10);pipe.rotation.x=Math.PI/2;
+  });
+  // Korridor: Uhr, Regeln, Lautsprecher, Feuerlöscher, Zählappell-Linie
+  const clock=cyl(world,.85,.85,.16,MAT.white,-235,3.9,-61.35,28);clock.rotation.x=Math.PI/2;
+  const hour=box(world,.09,.48,.06,MAT.black,-235,4.05,-61.22);
+  const minute=box(world,.07,.68,.06,MAT.black,-234.82,3.9,-61.2);minute.rotation.z=-1.1;
+  prisonReal.clockHands.push(hour,minute);
+  sign(world,'📋 REGELN: Ruhe · Hofgang · Kantine',12,1.25,-252,3.15,-61.35,0,'#f8fafc','#1e3a5f');
+  sign(world,'🔔 ZÄHLAPPELL 7:00',7,1.1,-220,3.15,-61.35,0,'#fef3c7','#92400e');
+  box(world,.8,.8,.45,MAT.dark,-262,3.8,-61.3);cone(world,.55,.7,MAT.dark,-262,3.8,-60.75,14).rotation.x=Math.PI/2;
+  cyl(world,.24,.24,.95,MAT.red,-209.2,.55,-63.4,14);box(world,.5,.18,.18,MAT.black,-209.2,1.12,-63.4);
+  plane(world,44,.32,MAT.yellow,-235,.14,-64.2);
+  for(let x=-256;x<=-214;x+=4.2)plane(world,.28,1.4,MAT.white,x,.15,-64.2);
+  sign(world,'ZÄHLAPPELL',6,1,-235,1.2,-61.3,0,'#111827','#facc15');
+
+  /* --- Westbau: Kantine + Duschen --- */
+  plane(world,18,18,M(0xd6c7ae,{map:TEX.concrete}),-255,.11,-46);
+  wallSeg(-264,-46,1,18);wallSeg(-255,-55,18,1);wallSeg(-255,-37,18,1);
+  // Ostwand mit zwei Türen (Kantine z=-50.5, Duschen z=-41.5)
+  wallSeg(-246,-53.4,1,3.2);wallSeg(-246,-46,1,5.6);wallSeg(-246,-38.6,1,3.2);
+  wallSeg(-255,-46,17,.8,3.6,tileMat); // Trennwand Kantine/Duschen
+  roofBeams(-255,-46,18,18);
+  sign(world,'🍽️ KANTINE',7,1.4,-245.35,3.45,-50.5,Math.PI/2,'#14532d','#ffffff');
+  sign(world,'🚿 DUSCHEN',7,1.4,-245.35,3.45,-41.5,Math.PI/2,'#075985','#ffffff');
+  bars(-245.55,-52.9,2.2,Math.PI/2);bars(-245.55,-43.9,2.2,Math.PI/2); // offene Gittertore daneben
+  // Kantine: Ausgabetheke, Küche, Tische, Tabletts, Essen, Koch + Gefangene
+  plane(world,16.5,7.5,M(0xe7dcc3),-255,.14,-50.5);
+  box(world,2.2,1.15,7,steel,-261.8,.62,-50.5);collide(-261.8,-50.5,2.2,7);
+  box(world,2.5,.16,7.4,MAT.white,-261.8,1.28,-50.5);
+  for(let i=0;i<4;i++){
+    cyl(world,.55,.55,.28,steel,-261.8,1.5,-53.2+i*1.8,16);
+    sph(world,.42,M([0xf59e0b,0x84cc16,0xef4444,0xfacc15][i]),-261.8,1.68,-53.2+i*1.8,1,.45,1);
+  }
+  sign(world,'HEUTE: SUPPE · NUDELN · APFEL',8,1.15,-263.35,3.2,-50.5,Math.PI/2,'#ffffff','#14532d');
+  box(world,1.5,2.5,1.2,steel,-262.8,1.25,-54);box(world,1.4,1.1,1.1,MAT.dark,-262.8,.6,-47.2);
+  [[-256,-52.6],[-256,-48.4],[-250.5,-52.6],[-250.5,-48.4]].forEach((p,ti)=>{
+    box(world,3.6,.16,1.5,MAT.wood,p[0],1.02,p[1]);collide(p[0],p[1],3.6,1.5);
+    box(world,3.4,.14,.55,MAT.wood,p[0],.55,p[1]-1.05);box(world,3.4,.14,.55,MAT.wood,p[0],.55,p[1]+1.05);
+    [-1.1,0,1.1].forEach(dx=>{
+      box(world,.85,.07,.6,M(0x94a3b8),p[0]+dx,1.15,p[1]);
+      cyl(world,.24,.2,.12,MAT.white,p[0]+dx,1.25,p[1]-.08,14);
+      sph(world,.2,M(ti%2?0xf59e0b:0x84cc16),p[0]+dx,1.34,p[1]-.08,1,.45,1);
+      cyl(world,.11,.09,.24,MAT.blue,p[0]+dx+.28,1.28,p[1]+.17,10);
+    });
+  });
+  const cook=makePerson({shirt:0xffffff,pants:0x334155,hair:0x111827,cap:0xffffff,scale:1});
+  cook.position.set(-263,0,-50.5);cook.rotation.y=Math.PI/2;
+  sign(cook,'KOCH',1.7,.5,0,2.75,0,0,'#14532d','#ffffff');
+  prisonReal.prisoners.push({mesh:cook,baseY:0,phase:2});
+  prisoner(-256,-53.65,0,'Tom');prisoner(-255,-47.35,Math.PI,'Ali');
+  prisoner(-250.5,-53.65,0,'Jonas');prisoner(-251.5,-47.35,Math.PI,'Leo');
+  extraGuard(-247.8,-50.5,-Math.PI/2,'KANTINENWACHE',[[-247.8,-53],[-247.8,-48]],1.5);
+  camera(-263,3.8,-54,Math.PI/2,false);camera(-247,3.8,-47,-Math.PI/2,false);
+
+  // Duschen: Fliesen, 6 Duschen, Wasser, Bänke, Spinde, Handtücher, Dampf
+  plane(world,16.5,7.5,M(0xbae6fd,{roughness:.3}),-255,.15,-41.5);
+  for(let i=0;i<6;i++){
+    const x=-261.5+i*2.55;
+    box(world,1.7,3.2,.25,tileMat,x,1.6,-44.9);
+    cyl(world,.07,.07,1.15,steel,x,3.15,-44.35,8).rotation.x=Math.PI/2;
+    cone(world,.38,.35,steel,x,3.05,-43.85,16);
+    cyl(world,.34,.34,.08,steel,x,.18,-43.85,16);
+    const water=cyl(world,.3,.42,2.65,M(0x7dd3fc,{transparent:true,opacity:.38,emissive:0x38bdf8,emissiveIntensity:.25}),x,1.55,-43.85,14);
+    water.castShadow=false;
+    box(world,.55,.75,.18,MAT.chrome,x+.55,1.55,-44.72);
+    sph(world,.1,MAT.red,x+.55,1.72,-44.58);sph(world,.1,MAT.blue,x+.55,1.38,-44.58);
+    for(let s=0;s<3;s++){
+      const steam=sph(world,.34,M(0xffffff,{transparent:true,opacity:.32}),x+((s%2)?.35:-.3),.8+s*.75,-43.7,1,.75,1);
+      steam.castShadow=false;
+      prisonReal.steam.push({mesh:steam,x:steam.position.x,z:steam.position.z,phase:i+s*1.3});
+    }
+  }
+  [-258,-252].forEach(x=>{
+    box(world,4.4,.16,.8,MAT.wood,x,.62,-39.2);collide(x,-39.2,4.4,.8);
+    box(world,.9,1.05,.16,M(0xfda4af),x-1.2,1.15,-38.65);
+    box(world,.9,1.05,.16,M(0x93c5fd),x+.2,1.15,-38.65);
+  });
+  for(let i=0;i<5;i++){
+    box(world,1.35,2.7,.75,M(0x64748b),-261+i*2.8,1.35,-37.85);collide(-261+i*2.8,-37.85,1.35,.75);
+    box(world,.7,.12,.08,barMat,-261+i*2.8,2.25,-38.28);
+    sph(world,.09,MAT.gold,-260.55+i*2.8,1.45,-38.28);
+  }
+  sign(world,'🧼 DUSCHEN · HANDTUCH NICHT VERGESSEN',9,1.05,-255,3.35,-37.35,Math.PI,'#e0f2fe','#075985');
+  prisoner(-259,-42.8,Math.PI,'Ben');prisoner(-252,-42.8,Math.PI,'Max');
+  extraGuard(-247.8,-41.5,-Math.PI/2,'DUSCHWACHE',[[-247.8,-43.5],[-247.8,-39.5]],1.3);
+
+  /* --- Ostbau: Besuchsraum mit Glas, Telefonen, Familie --- */
+  plane(world,14,18,M(0xe8dcc8,{map:TEX.concrete}),-213,.11,-46);
+  wallSeg(-206,-46,1,18);wallSeg(-213,-55,14,1);wallSeg(-213,-37,14,1);
+  wallSeg(-220,-52.2,1,5.6);wallSeg(-220,-39.8,1,5.6); // Westwand, Tür z -49.4..-42.6? (Mitte offen)
+  wallSeg(-220,-46,1,2.2); // schmaler Mittelpfosten, zwei Eingänge daneben
+  roofBeams(-213,-46,14,18);
+  sign(world,'👨‍👩‍👧 BESUCH',7.5,1.4,-220.65,3.45,-46,-Math.PI/2,'#6d28d9','#ffffff');
+  sign(world,'BESUCHSZEIT 14–16 UHR',8,1.1,-213,3.45,-54.35,0,'#ffffff','#6d28d9');
+  // Glas-Trennwand x=-213 mit 4 Kabinen
+  const glass=box(world,.14,3.1,15,MAT.glass,-213,1.65,-46);glass.castShadow=false;
+  collide(-213,-46,.45,15);
+  for(let i=0;i<5;i++)box(world,.28,3.4,.28,barMat,-213,1.7,-53.5+i*3.75);
+  box(world,.3,.25,15.4,barMat,-213,3.35,-46);box(world,.3,.25,15.4,barMat,-213,.25,-46);
+  const visitorDefs=[
+    {name:'Mama',shirt:0xec4899,pants:0x7c3aed,hair:0x4a2c14,longHair:true},
+    {name:'Papa',shirt:0x2563eb,pants:0x1f2937,hair:0x111827,cap:0x111827},
+    {name:'Schwester',shirt:0xa855f7,pants:0xec4899,hair:0x92400e,longHair:true,scale:.82},
+    {name:'Oma',shirt:0x16a34a,pants:0x475569,hair:0xe5e7eb,longHair:true,scale:.94}
+  ];
+  [-51.6,-47.85,-44.1,-40.35].forEach((z,i)=>{
+    // Gefangenen-Seite (westlich vom Glas): Hocker, Telefon, Gefangener
+    box(world,1.5,.14,2.2,MAT.wood,-214.4,1.02,z);
+    cyl(world,.42,.42,.16,MAT.dark,-215.6,.62,z,14);
+    box(world,.18,.75,.32,MAT.black,-213.55,1.75,z-.65);
+    const p=prisoner(-215.6,z,Math.PI/2,['Tom','Ali','Jonas','Leo'][i]);
+    p.position.y=.25;
+    if(p.userData.legs)p.userData.legs.forEach(l=>l.rotation.x=-1.25);
+    // Besucher-Seite (östlich): Stuhl, Telefon, Familien-Besucher
+    box(world,1.5,.14,2.2,MAT.wood,-211.6,1.02,z);
+    box(world,.85,.14,.85,MAT.wood,-210.4,.62,z);
+    box(world,.18,.75,.32,MAT.black,-212.45,1.75,z+.65);
+    const d=visitorDefs[i];
+    const v=makePerson({shirt:d.shirt,pants:d.pants,hair:d.hair,cap:d.cap||d.shirt,longHair:d.longHair,scale:d.scale||1});
+    v.position.set(-210.4,.25,z);v.rotation.y=-Math.PI/2;
+    if(v.userData.legs)v.userData.legs.forEach(l=>l.rotation.x=-1.25);
+    sign(v,d.name,1.8,.5,0,2.75,0,0,'#6d28d9','#ffffff');
+    prisonReal.prisoners.push({mesh:v,baseY:.25,phase:i*1.4});
+    sign(world,'KABINE '+(i+1),2.4,.7,-213,3.75,z,Math.PI/2,'#111827','#ffffff');
+  });
+  // Wartebereich, Spielzeug, Pflanzen, Schließfächer, Metalldetektor
+  bench(-208,-52.5,Math.PI/2);bench(-208,-39.5,Math.PI/2);
+  sph(world,.45,MAT.red,-208.5,.45,-46);box(world,.8,.8,.8,MAT.yellow,-208.5,.4,-44.6);
+  [[-207.5,-53.5],[-207.5,-38.5]].forEach(p=>{
+    cyl(world,.55,.42,.8,M(0xb45309),p[0],.4,p[1],14);sph(world,.85,MAT.leaf,p[0],1.45,p[1]);
+  });
+  for(let i=0;i<4;i++)box(world,1.2,2.2,.7,M(0x64748b),-207.2,1.1,-50+i*2.7);
+  box(world,.35,3.4,.35,steel,-219.2,1.7,-48.2);box(world,.35,3.4,.35,steel,-219.2,1.7,-43.8);
+  box(world,.4,.45,4.8,steel,-219.2,3.55,-46);
+  sph(world,.13,M(0x22c55e,{emissive:0x16a34a,emissiveIntensity:1.4}),-219.2,3.55,-46);
+  sign(world,'🔍 KONTROLLE',4.5,.9,-219.2,4.15,-46,-Math.PI/2,'#111827','#facc15');
+  extraGuard(-218.2,-46,Math.PI/2,'BESUCHSWACHE',[[-218.2,-51],[-218.2,-41]],1.6);
+  camera(-207,3.8,-54,-Math.PI/2,false);camera(-219,3.8,-38,Math.PI/2,false);
+
+  /* --- Hof realistischer: Laufbahn, Geräte, Garten, Wache, Gefangene --- */
+  plane(world,25,16,M(0x3f7a4d,{roughness:1}),-233,.1,-48.5);
+  plane(world,23,.35,MAT.white,-233,.14,-55.8);plane(world,23,.35,MAT.white,-233,.14,-41.2);
+  plane(world,.35,14.6,MAT.white,-244.2,.14,-48.5);plane(world,.35,14.6,MAT.white,-221.8,.14,-48.5);
+  for(let x=-242;x<=-224;x+=3)plane(world,.22,2.2,MAT.white,x,.15,-48.5);
+  // Klimmzugstange + Hanteln + Fußballtor + Tribüne
+  [-1.6,1.6].forEach(dx=>cyl(world,.09,.09,3,steel,-240+dx,1.5,-54.5,10));
+  const pull=cyl(world,.07,.07,3.4,steel,-240,3,-54.5,10);pull.rotation.z=Math.PI/2;
+  prisoner(-240,-54.5,0,'Sportler').position.y=.55;
+  [[-236,-54.5],[-234.8,-54.5]].forEach(p=>{
+    const bar=cyl(world,.06,.06,1.3,steel,p[0],.35,p[1],8);bar.rotation.z=Math.PI/2;
+    sph(world,.34,MAT.black,p[0]-.65,.35,p[1]);sph(world,.34,MAT.black,p[0]+.65,.35,p[1]);
+  });
+  box(world,.18,2.4,.18,MAT.white,-222.5,1.2,-51);box(world,.18,2.4,.18,MAT.white,-222.5,1.2,-46);
+  box(world,.18,.18,5.2,MAT.white,-222.5,2.45,-48.5);
+  sph(world,.42,MAT.white,-226,.42,-48.5);
+  for(let r=0;r<3;r++)box(world,10,.35,1.1,MAT.wood,-233,.35+r*.55,-39.2-r*.75);
+  // Gartenbeete + Werkzeugschuppen + Wäscheleine + Mülltonnen
+  [-242,-237,-232].forEach(x=>{
+    box(world,4,.45,1.6,M(0x6b4a2f),x,.25,-57.6);
+    for(let i=0;i<5;i++)sph(world,.34,i%2?MAT.leaf:MAT.leaf2,x-1.5+i*.75,.72,-57.6);
+  });
+  box(world,4.5,2.8,2.6,M(0x64748b),-224,1.4,-57.5);collide(-224,-57.5,4.5,2.6);
+  sign(world,'WERKZEUG',3.6,.85,-224,2.35,-56.15,0,'#334155','#ffffff');
+  [-244,-238].forEach(x=>cyl(world,.07,.07,3,steel,x,1.5,-43,8));
+  const line=cyl(world,.025,.025,6,steel,-241,2.95,-43,6);line.rotation.z=Math.PI/2;
+  [0xf97316,0xffffff,0xf97316,0x93c5fd].forEach((c,i)=>box(world,1.05,1.25,.08,M(c),-243.2+i*1.45,2.25,-43));
+  [[-245,-38.5],[-243.6,-38.5]].forEach(p=>{
+    cyl(world,.55,.45,1.15,M(0x334155),p[0],.58,p[1],14);
+    cyl(world,.6,.6,.14,MAT.dark,p[0],1.22,p[1],14);
+  });
+  prisoner(-230,-45,2.4,'Hofgang');prisoner(-236,-51,-.7,'Tom');prisoner(-228,-52,1.2,'Ali');
+  extraGuard(-233,-48.5,0,'HOFWACHE',[[-243,-56],[-224.5,-56],[-224.5,-42.5],[-243,-42.5]],2.3);
+  sign(world,'🏃 HOFGANG 1 STUNDE',8,1.2,-233,3.6,-58.3,0,'#14532d','#ffffff');
+  // Eingang: Schleuse, Metalldetektor, Besucherschild, Parkplatz-Linien draußen
+  box(world,.4,3.6,.4,steel,-202.5,1.8,-62.2);box(world,.4,3.6,.4,steel,-202.5,1.8,-57.8);
+  box(world,.45,.5,4.8,steel,-202.5,3.8,-60);
+  sign(world,'EINGANGSKONTROLLE',7,1.1,-202.5,4.55,-60,Math.PI/2,'#111827','#facc15');
+  sign(world,'BESUCHER HIER MELDEN',7,1.1,-202.8,2.5,-52,Math.PI/2,'#6d28d9','#ffffff');
+  box(world,2.2,2.6,2.2,M(0x374151),-201,1.3,-66);collide(-201,-66,2.2,2.2);
+  box(world,1.8,.9,.14,MAT.glass,-201,1.85,-64.85);
+  sign(world,'WACHE',2.6,.8,-201,3.05,-64.85,0,'#1e3a5f','#ffffff');
+  extraGuard(-201,-63.2,Math.PI,'TORWACHE',null);
+})();
+
+
 function inCell(p){
   p=p||state.pos;
   return p.x>PRISON.cell.x1&&p.x<PRISON.cell.x2&&p.z>PRISON.cell.z1&&p.z<PRISON.cell.z2;
@@ -3554,6 +3903,22 @@ window.__vrPrisonInteract=function(){
     }
     return true;
   }
+  // Kantine / Duschen / Besuch (E) – auch als Gefangener im Hof
+  if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2)){
+    save.stats.prisonFood=(save.stats.prisonFood||0)+1;saveGame();
+    message('🍽️ KANTINE: Tablett holen, Suppe, Nudeln und ein Apfel. Der Koch sagt: „Guten Appetit!“ Die Kantinenwache passt auf. 📹');
+    return true;
+  }
+  if(nearPoint(PRISON_SPOTS.duschen.x,PRISON_SPOTS.duschen.z,4.6)){
+    save.stats.prisonShower=(save.stats.prisonShower||0)+1;saveGame();
+    message('🚿 DUSCHEN: Warmes Wasser, Dampf und Handtuch. Jetzt bist du wieder sauber! 🧼');
+    return true;
+  }
+  if(nearPoint(PRISON_SPOTS.besuch.x,PRISON_SPOTS.besuch.z,4.2)){
+    save.stats.prisonVisit=(save.stats.prisonVisit||0)+1;saveGame();
+    message('👨‍👩‍👧 BESUCH: Durchs Glas und mit Telefon sprichst du mit Mama, Papa, Schwester und Oma. „Wir vermissen dich! ❤️ Brich bald aus!“');
+    return true;
+  }
   if(!prison.prisoner)return false;
   // Schlüssel vom Wächter nehmen (durchs Gitter, wenn er an der Zelle ist)
   if(!prison.hasKey&&inCell()&&state.pos.z>-73.8&&
@@ -3583,7 +3948,13 @@ window.__vrPrisonInteract=function(){
   return false;
 };
 window.__vrPrisonPrompt=function(){
-  if(state.mode!=='walk'||!prison.prisoner)return '';
+  if(state.mode!=='walk')return '';
+  if(inPrison()){
+    if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2))return 'E – 🍽️ In der Kantine essen';
+    if(nearPoint(PRISON_SPOTS.duschen.x,PRISON_SPOTS.duschen.z,4.6))return 'E – 🚿 Duschen gehen';
+    if(nearPoint(PRISON_SPOTS.besuch.x,PRISON_SPOTS.besuch.z,4.2))return 'E – 👨‍👩‍👧 Besuch: durchs Glas reden';
+  }
+  if(!prison.prisoner)return '';
   if(prison.lying)return 'E – 🛏️ Aus dem Bett aufstehen';
   if(inCell()&&nearPoint(PRISON.cell.bedX,PRISON.cell.bedZ,3)&&
      !(nearPoint(PRISON.cell.doorX,PRISON.cell.doorZ,3.6)))
@@ -3608,6 +3979,34 @@ window.__vrPrisonPrompt=function(){
 
 /* --- Gefängnis-Update: Verhaftungsfahrt, Wächter, Ausbruch --- */
 window.__vrUpdatePrison=function(dt){
+  // Realismus-Animationen: Kameras, Suchscheinwerfer, Wachen, Dampf
+  prisonReal.cameras.forEach(c=>{
+    c.head.rotation.y=Math.sin(elapsed*.55+c.phase)*.75;
+    c.head.rotation.x=Math.sin(elapsed*.8+c.phase)*.08;
+  });
+  prisonReal.leds.forEach((led,i)=>{led.visible=Math.floor(elapsed*2+i)%2===0;});
+  prisonReal.searchlights.forEach(s=>{
+    s.pivot.rotation.y=Math.sin(elapsed*.35+s.phase)*1.15;
+    if(s.guard)s.guard.rotation.y=s.pivot.rotation.y;
+  });
+  prisonReal.guards.forEach(g=>{
+    if(!g.route)return;
+    if(g.pause>0){g.pause-=dt;g.mesh.userData.legs.forEach(l=>l.rotation.x=0);return;}
+    const wp=g.route[g.wp];
+    if(moveToward(g.mesh,wp[0],wp[1],g.speed,dt)){
+      g.wp=(g.wp+1)%g.route.length;g.pause=1.1;
+    }
+  });
+  prisonReal.prisoners.forEach((p,i)=>{
+    p.mesh.position.y=p.baseY+Math.abs(Math.sin(elapsed*2.2+p.phase))*.05;
+    if(p.mesh.userData.arms)p.mesh.userData.arms[1].rotation.x=Math.sin(elapsed*2.6+p.phase)*.45-.35;
+  });
+  prisonReal.steam.forEach(s=>{
+    const t=(elapsed*.35+s.phase)%1;
+    s.mesh.position.y=.65+t*2.5;
+    s.mesh.position.x=s.x+Math.sin(elapsed+s.phase)*.18;
+    s.mesh.scale.setScalar(.75+t*.9);
+  });
   // Mitgefangene winken / schaukeln
   ['mate0','mate1'].forEach((k,i)=>{
     const m=prison[k];if(!m)return;
@@ -3689,7 +4088,7 @@ window.__vrUpdatePrison=function(dt){
         player.userData.legs.forEach(l=>l.rotation.x=0);
         officer.position.set(-196.2,0,-62.2);
         officer.userData.legs.forEach(l=>l.rotation.x=0);
-        prison.waypoints=[[-204,-60],[-218,-54],[-211,-56],[-211,-62],[-220,-66],[-239,-66.5],[-241,-70],[-244,-74.5]];
+        prison.waypoints=[[-204,-60],[-214,-58.5],[-211,-59],[-211,-62],[-220,-66],[-239,-66.5],[-241,-70],[-244,-74.5]];
         message('🔒 Ankunft am Gefängnis! Der Polizist bringt dich in deine Zelle …');
       }else prison.wpI++;
     }

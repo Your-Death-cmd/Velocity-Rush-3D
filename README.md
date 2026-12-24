@@ -123,3 +123,23 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   Sieht der Wächter dich draußen, jagt er dich – erwischt er dich, geht es
   zurück in die Zelle und der Schlüssel ist weg. Draußen vor dem Tor:
   Handschellen ab, frei! Neue Aufgabe „Brich aus dem Gefängnis aus“ (+250 €).
+
+## Gefängnis realistischer (neu)
+- **Stacheldraht** (Spiralen + Spanndrähte) auf allen Mauern, Maschendraht-Zaun,
+  Warnschilder, **11 Kameras** mit blinkendem rotem Licht, die sich drehen,
+  **4 Wachtürme** mit Turmwachen, Geländer und drehenden Suchscheinwerfern.
+- **Viele Wachen**: Haupt-Wächter mit Schlüssel im Korridor plus Hofwache
+  (Patrouille), Kantinen-, Dusch-, Besuchs- und Torwache, Eingangskontrolle
+  mit Metalldetektor und Wachhäuschen.
+- **Zellen-Details**: Etagenbett mit Leiter, Regal mit Büchern, Foto, Spiegel,
+  Handtuch, Eimer, Schuhe, orange Kleidung, Essenklappe, Zellennummer,
+  Lüftung und Rohre. Korridor mit Uhr, Regeln, Zählappell-Linie und Lautsprecher.
+- **🍽️ Kantine** (Westbau): Ausgabetheke mit Essen, Koch, Tische mit Tabletts,
+  Gefangene beim Essen – mit **E** essen (Aufgabe +60 €).
+- **🚿 Duschen** (Westbau): 6 Duschen mit Wasser und Dampf, Bänke, Spinde,
+  Handtücher – mit **E** duschen (Aufgabe +60 €).
+- **👨‍👩‍👧 Besuchsraum** (Ostbau): 4 Kabinen mit Glas-Trennwand und Telefonen,
+  Mama, Papa, Schwester und Oma zu Besuch, Wartebereich, Schließfächer und
+  Kontrolle – mit **E** durchs Glas reden (Aufgabe +80 €).
+- **Hof**: Laufbahn, Klimmzugstange, Hanteln, Fußballtor, Tribüne, Gartenbeete,
+  Werkzeugschuppen, Wäscheleine und Gefangene beim Hofgang.
