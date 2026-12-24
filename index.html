@@ -21,15 +21,15 @@
   <canvas id="minimap" width="150" height="110"></canvas>
 </div>
 
-<div id="message">Willkommen in deiner Luxus-Garage! Laufe mit WASD zu einem Auto und drücke E zum Einsteigen.</div>
+<div id="message">Du sitzt als Fahrer am Steuer. W = Gas – folge den grünen Pfeilen durchs Tor auf die Straße.</div>
 
 <aside id="panel">
   <h2>🚗 Garage</h2>
-  <p class="hint">Auto auswählen, einsteigen und durch das Tor über die Straße auf die Rennstrecke fahren.</p>
+  <p class="hint">Standard: Du sitzt als Fahrer mit Innenkamera am Steuer und fährst selbst durch das automatische Tor über die Straße zur Rennstrecke.</p>
   <div id="carlist"></div>
   <h3>💺 Sitzplatz</h3>
   <div class="btnrow" id="seats">
-    <button data-seat="driver">Fahrer</button>
+    <button data-seat="driver">Fahrer (Standard)</button>
     <button data-seat="passenger">Beifahrer</button>
     <button data-seat="backLeft">Hinten links</button>
     <button data-seat="backRight">Hinten rechts</button>
@@ -40,8 +40,8 @@
   </div>
   <h3>🎥 Kamera</h3>
   <div class="btnrow">
+    <button data-cam="inside">Innen (Fahrer)</button>
     <button data-cam="chase">Hinten</button>
-    <button data-cam="inside">Innen</button>
     <button data-cam="backseat">Rückbank</button>
     <button data-cam="hood">Motorhaube</button>
     <button data-cam="orbit">Rundum</button>
@@ -66,12 +66,14 @@
   </div>
 </div>
 
+<div id="countdown" aria-live="assertive"></div>
+
 <div id="start">
   <div class="startcard">
     <div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
-    <p>Luxus-Garage · Renn- &amp; Luxusautos · Straße zur Rennstrecke<br>
-    Steig ein – als Fahrer, Beifahrer oder hinten mit Chauffeur.</p>
-    <button id="startBtn">▶ Los geht's</button>
+    <p>Du sitzt als Fahrer am Steuer – Innenkamera wie im echten Auto.<br>
+    Countdown abwarten, bei „Los!“ selbst durchs Tor auf die Straße zur breiten Rennstrecke fahren.</p>
+    <button id="startBtn">▶ Rennen starten</button>
     <small>Alle Autos sind frei erfunden und im Spiel gebaut – keine echten Marken.</small>
   </div>
 </div>

@@ -17,12 +17,16 @@ const SLOTS = [
   {x:17.5,z:171},{x:26,z:171},{x:-13,z:158.5},{x:13,z:158.5}
 ];
 const GARAGE = {x:0,z:165,hw:34,hd:18,doorHalf:8};
+const TRACK_WIDTH=28;
 
 let scene,camera,renderer,sun,clock;
 let trackCurve,trackPts=[],trackTan=[],trackLength=0;
 let playerCar=null,parkedGroup=null,opponents=[],avatar=null,brakeMats=[];
-let selected=0,mode='walk',seat='driver',camMode='chase',chauffeur=false;
-let playerPos=new THREE.Vector3(SLOTS[0].x,0,SLOTS[0].z);
+let selected=0,mode='drive',seat='driver',camMode='inside',chauffeur=false;
+let garageDoorLeft=null,garageDoorRight=null,doorOpen=0,doorTarget=0;
+let doorLightRed=null,doorLightGreen=null,routeStage=-1,gameStarted=false;
+let countdownActive=false,raceReleased=false,countdownTime=0,countdownStage='';
+let playerPos=new THREE.Vector3(0,0,164);
 let avatarPos=new THREE.Vector3(0,0,152);
 let yaw=0,speed=0,steerVis=0,avatarYaw=Math.PI,orbitYaw=0;
 let lastIdx=0,lap=1,lapTime=0,bestLap=0,raceStarted=false,msgTimer=0;
@@ -58,6 +62,35 @@ function textTexture(text,bg,fg,size){
   g.fillStyle=fg;g.font='900 italic '+(size||110)+'px Arial';g.textAlign='center';g.textBaseline='middle';
   g.fillText(text,512,132);
   const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function signTexture(lines,bg,fg,accent){
+  const c=document.createElement('canvas');c.width=1024;c.height=512;
+  const g=c.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,1024,512);
+  g.strokeStyle=accent||fg;g.lineWidth=22;g.strokeRect(18,18,988,476);
+  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  const list=Array.isArray(lines)?lines:[lines];
+  list.forEach(function(line,i){
+    g.font='900 '+(i===0?118:82)+'px Arial';
+    g.fillText(line,512,list.length===1?256:150+i*205);
+  });
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;
+}
+function makeRoadSign(parent,w,h,x,y,z,lines,bg,fg,accent){
+  const sign=new THREE.Group();sign.position.set(x,y,z);parent.add(sign);
+  box(sign,w+0.18,h+0.18,0.14,0,0,-0.09,mat(0x1f2937,0.45,0.65));
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshStandardMaterial({map:signTexture(lines,bg,fg,accent),roughness:0.42,emissive:0x111111,emissiveIntensity:0.35}));
+  face.position.z=0.02;face.castShadow=false;sign.add(face);
+  return sign;
+}
+function makeFloorArrow(parent,x,z,scale,color){
+  const arrow=new THREE.Group();arrow.position.set(x,0.1,z);arrow.scale.setScalar(scale||1);parent.add(arrow);
+  const m=mat(color||0x22c55e,0.45,0.05,{emissive:0x15803d,emissiveIntensity:0.75});
+  const left=box(arrow,0.42,0.035,2.25,-0.72,0,0,m,0,-0.72,0);
+  const right=box(arrow,0.42,0.035,2.25,0.72,0,0,m,0,0.72,0);
+  left.castShadow=false;right.castShadow=false;
+  return arrow;
 }
 
 /* ---------- Auto bauen (prozedural, detailliert) ---------- */
@@ -145,6 +178,13 @@ function makeCar(def,detail){
   rim.rotation.x=-0.5;rim.castShadow=true;wheel.add(rim);
   box(wheel,0.36,0.05,0.04,0,0,0.02,dark,-0.5);
   cyl(car,0.035,0.035,0.34,-W*0.24,0.9,cabZ-cabL/2+0.38,dark,Math.PI/2.6);
+  /* Aus Fahrersicht: Instrumente und Innenspiegel */
+  [-0.16,0.16].forEach(function(dx){
+    cyl(car,0.105,0.105,0.035,-W*0.24+dx,1.02,cabZ-cabL/2+0.46,chrome,Math.PI/2,0,0,24);
+    cyl(car,0.082,0.082,0.04,-W*0.24+dx,1.02,cabZ-cabL/2+0.475,mat(0x0f172a,0.35,0.2,{emissive:0x0ea5e9,emissiveIntensity:0.35}),Math.PI/2,0,0,24);
+  });
+  box(car,0.58,0.17,0.055,0,Math.max(1.18,H-0.18),cabZ-cabL/2+0.24,dark);
+  box(car,0.5,0.11,0.025,0,Math.max(1.18,H-0.18),cabZ-cabL/2+0.285,chrome);
   /* Türen, Griffe, Spiegel */
   [-1,1].forEach(function(s){
     box(car,0.03,0.62,L*0.34,s*(W/2+0.01),bodyY+0.22,cabZ-0.25,paint);
@@ -224,9 +264,9 @@ function buildTrack(){
     trackPts.push(trackCurve.getPointAt(u));
     trackTan.push(trackCurve.getTangentAt(u).normalize());
   }
-  ribbon(trackPts,19,0.02,mat(0x2b2f36,0.95,0));
-  ribbon(trackPts,0.35,0.045,mat(0xf8fafc,0.7,0),-8.6);
-  ribbon(trackPts,0.35,0.045,mat(0xf8fafc,0.7,0),8.6);
+  ribbon(trackPts,TRACK_WIDTH,0.02,mat(0x2b2f36,0.95,0));
+  ribbon(trackPts,0.4,0.045,mat(0xf8fafc,0.7,0),-(TRACK_WIDTH/2-0.9));
+  ribbon(trackPts,0.4,0.045,mat(0xf8fafc,0.7,0),TRACK_WIDTH/2-0.9);
   for(let i=0;i<400;i+=8){ /* Mittellinie */
     const p=trackPts[i],t=trackTan[i];
     const d=box(scene,0.28,0.03,3.2,p.x,0.05,p.z,mat(0xfde68a,0.7,0));
@@ -235,22 +275,22 @@ function buildTrack(){
   for(let i=0;i<400;i+=4){ /* rot-weiße Randsteine + Leitplankenpfosten */
     const p=trackPts[i],t=trackTan[i],nx=-t.z,nz=t.x;
     [-1,1].forEach(function(s){
-      const c=box(scene,1.1,0.14,2.6,p.x+nx*s*9.9,0.07,p.z+nz*s*9.9,mat((i/4)%2?0xdc2626:0xf8fafc,0.7,0));
+      const c=box(scene,1.25,0.14,2.6,p.x+nx*s*(TRACK_WIDTH/2+0.65),0.07,p.z+nz*s*(TRACK_WIDTH/2+0.65),mat((i/4)%2?0xdc2626:0xf8fafc,0.7,0));
       c.rotation.y=Math.atan2(t.x,t.z);c.castShadow=false;
-      if(i%12===0) cyl(scene,0.09,0.09,0.85,p.x+nx*s*11.6,0.42,p.z+nz*s*11.6,mat(0x94a3b8,0.4,0.7));
+      if(i%12===0) cyl(scene,0.09,0.09,0.85,p.x+nx*s*(TRACK_WIDTH/2+2.3),0.42,p.z+nz*s*(TRACK_WIDTH/2+2.3),mat(0x94a3b8,0.4,0.7));
     });
   }
   /* Start/Ziel + Torbogen */
   const s=trackPts[0],st=trackTan[0],snx=-st.z,snz=st.x;
-  for(let r=0;r<3;r++)for(let cix=0;cix<10;cix++){
-    const q=box(scene,1.8,0.035,1.1,s.x+snx*(cix-4.5)*1.85+st.x*(r-1)*1.15,0.055,s.z+snz*(cix-4.5)*1.85+st.z*(r-1)*1.15,
+  for(let r=0;r<3;r++)for(let cix=0;cix<14;cix++){
+    const q=box(scene,1.9,0.035,1.1,s.x+snx*(cix-6.5)*1.95+st.x*(r-1)*1.15,0.055,s.z+snz*(cix-6.5)*1.95+st.z*(r-1)*1.15,
       mat((r+cix)%2?0x111111:0xffffff,0.7,0));
     q.rotation.y=Math.atan2(st.x,st.z);q.castShadow=false;
   }
   [-1,1].forEach(function(side){
-    cyl(scene,0.35,0.45,11,s.x+snx*side*12,5.5,s.z+snz*side*12,mat(0x1f2937,0.5,0.6));
+    cyl(scene,0.35,0.45,11,s.x+snx*side*(TRACK_WIDTH/2+2),5.5,s.z+snz*side*(TRACK_WIDTH/2+2),mat(0x1f2937,0.5,0.6));
   });
-  const banner=new THREE.Mesh(new THREE.BoxGeometry(25,2.6,0.5),
+  const banner=new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH+6,2.6,0.5),
     new THREE.MeshStandardMaterial({map:textTexture('VELOCITY RUSH','#111827','#ffb400',120),roughness:0.6}));
   banner.position.set(s.x,10.4,s.z);banner.rotation.y=Math.atan2(st.x,st.z)+Math.PI/2;
   banner.castShadow=true;scene.add(banner);
@@ -265,7 +305,7 @@ function buildTrack(){
   /* Flutlicht */
   for(let i=0;i<400;i+=50){
     const p=trackPts[i],t=trackTan[i],nx=-t.z,nz=t.x,side=i%100?1:-1;
-    const x=p.x+nx*side*15,z=p.z+nz*side*15;
+    const x=p.x+nx*side*(TRACK_WIDTH/2+6),z=p.z+nz*side*(TRACK_WIDTH/2+6);
     cyl(scene,0.16,0.22,13,x,6.5,z,mat(0x475569,0.4,0.7));
     box(scene,2.4,1.1,0.3,x,13.2,z,mat(0xfff7cc,0.3,0.2,{emissive:0xffedb0,emissiveIntensity:0.7}),0,Math.atan2(-nx*side,-nz*side));
   }
@@ -280,7 +320,7 @@ function buildNatureAndCity(){
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   for(let i=0;i<260;i++){
     const a=rnd()*Math.PI*2,r=35+rnd()*250,x=Math.cos(a)*r,z=Math.sin(a)*r*0.82;
-    if(distToTrack(x,z)<17)continue;
+    if(distToTrack(x,z)<TRACK_WIDTH/2+8)continue;
     if(Math.abs(x-GARAGE.x)<48&&z>70&&z<200)continue;
     const h=2.6+rnd()*3.4;
     cyl(scene,0.22,0.32,h*0.45,x,h*0.22,z,mat(0x6b4423,0.95,0));
@@ -326,6 +366,30 @@ function buildGarage(){
   box(g,sideW,9,0.6,cx+GARAGE.doorHalf+sideW/2,4.5,cz-hd,wall);
   box(g,GARAGE.doorHalf*2,2.2,0.6,cx,7.9,cz-hd,wall);
   box(g,GARAGE.doorHalf*2+1,0.35,0.8,cx,6.75,cz-hd,gold);
+  /* Automatisches Schiebetor: öffnet, sobald man als Fahrer heranfährt */
+  function makeGarageDoor(side){
+    const door=new THREE.Group();
+    door.position.set(cx+side*GARAGE.doorHalf/2,0,cz-hd+0.18);
+    g.add(door);
+    const panel=mat(0x2b3446,0.38,0.72),trim=mat(0xc9a227,0.28,0.85);
+    box(door,GARAGE.doorHalf,6.55,0.22,0,3.28,0,panel);
+    for(let i=0;i<6;i++) box(door,GARAGE.doorHalf-0.35,0.09,0.08,0,0.72+i*1.02,0.16,trim);
+    for(let i=-1;i<=1;i++) box(door,1.55,0.72,0.07,i*2.25,5.45,0.17,mat(0x9fd8ef,0.08,0.4,{transparent:true,opacity:0.42}));
+    box(door,0.16,1.35,0.16,-side*(GARAGE.doorHalf/2-0.38),2.65,0.24,trim);
+    box(door,GARAGE.doorHalf-0.2,0.32,0.08,0,0.28,0.17,mat(0xfacc15,0.55,0.15));
+    return door;
+  }
+  garageDoorLeft=makeGarageDoor(-1);
+  garageDoorRight=makeGarageDoor(1);
+  /* Ampel am Tor: Rot = warten, Grün = rausfahren */
+  cyl(g,0.09,0.11,3.5,cx+GARAGE.doorHalf+1.25,1.75,cz-hd+1.15,mat(0x1f2937,0.45,0.65));
+  box(g,0.62,1.45,0.42,cx+GARAGE.doorHalf+1.25,3.65,cz-hd+1.15,mat(0x111827,0.55,0.35));
+  doorLightRed=new THREE.MeshStandardMaterial({color:0x450a0a,roughness:0.3,emissive:0xef4444,emissiveIntensity:2.2});
+  doorLightGreen=new THREE.MeshStandardMaterial({color:0x052e16,roughness:0.3,emissive:0x22c55e,emissiveIntensity:0.12});
+  sph(g,0.19,cx+GARAGE.doorHalf+1.25,4.02,cz-hd+1.4,doorLightRed);
+  sph(g,0.19,cx+GARAGE.doorHalf+1.25,3.3,cz-hd+1.4,doorLightGreen);
+  makeRoadSign(g,11.5,2.15,cx,5.55,cz-hd+1.05,['AUSFAHRT  ↓','STRASSE  →  RENNSTRECKE'],'#052e16','#ffffff','#22c55e');
+  [160,154.5].forEach(function(z){makeFloorArrow(g,cx,z,1.25,0x22c55e);});
   /* Glasfront neben dem Tor */
   const glassM=mat(0x9fd8ef,0.08,0.4,{transparent:true,opacity:0.3});
   [-1,1].forEach(function(s){
@@ -387,6 +451,14 @@ function buildGarage(){
     /* Hecken entlang der Straße */
     for(let z=82;z<cz-hd-4;z+=8) sph(g,1.5,cx+s*11.5,0.95,z,mat(0x2f6b2f,0.95,0),1.25,0.75,1.6);
   });
+  /* Wegweiser und grüne Pfeile: Garage → Straße → Rennstrecke */
+  [138,122,106,90].forEach(function(z){makeFloorArrow(g,cx,z,1.35,0x22c55e);});
+  [[132,['STRASSE ↑','RENNSTRECKE ↑']],[108,['RENNSTRECKE ↑','GERADEAUS']],[92,['RENNSTRECKE','EINFAHRT ↑']]]
+    .forEach(function(item){
+      const z=item[0];
+      cyl(g,0.09,0.11,3.1,cx+9.6,1.55,z,mat(0x334155,0.45,0.65));
+      makeRoadSign(g,6.4,2.5,cx+9.6,3.65,z,item[1],'#14532d','#ffffff','#facc15');
+    });
 }
 
 /* ---------- Spiel-Logik ---------- */
@@ -396,6 +468,41 @@ function msg(text,keep){
   el.textContent=text;el.style.opacity='1';
   clearTimeout(msgTimer);
   if(!keep)msgTimer=setTimeout(function(){el.style.opacity='0.0';},5200);
+}
+function startCountdown(){
+  countdownActive=true;raceReleased=false;countdownTime=0;countdownStage='';
+  speed=0;
+  const el=document.getElementById('countdown');
+  el.textContent='';el.className='';
+  msg('🏁 Warten … Das Rennen startet erst bei „Los!“',true);
+}
+function updateCountdown(dt){
+  if(!countdownActive)return;
+  countdownTime+=dt;
+  let stage='';
+  if(countdownTime<0.85)stage='3';
+  else if(countdownTime<1.7)stage='2';
+  else if(countdownTime<2.55)stage='1';
+  else if(countdownTime<3.5)stage='LOS!';
+  else{
+    countdownActive=false;countdownStage='';
+    const done=document.getElementById('countdown');
+    done.textContent='';done.className='';
+    return;
+  }
+  if(stage!==countdownStage){
+    countdownStage=stage;
+    const el=document.getElementById('countdown');
+    el.textContent=stage;
+    el.className='show'+(stage==='LOS!'?' los':'');
+    /* Animation bei jeder Zahl neu starten */
+    el.style.animation='none';void el.offsetWidth;el.style.animation='';
+    if(stage==='LOS!'){
+      raceReleased=true;
+      routeStage=-1;
+      msg('🟢 LOS! Jetzt selbst Gas geben und durchs Tor auf die Straße!',true);
+    }
+  }
 }
 function rebuildCars(keepTransform){
   if(parkedGroup)scene.remove(parkedGroup);
@@ -423,7 +530,7 @@ function selectCar(i){
   selected=i;
   const driving=(mode==='drive');
   rebuildCars(driving);
-  msg(CARS[i].name+' ausgewählt ('+CARS[i].type+'). '+(driving?'Du sitzt jetzt in diesem Auto.':'Laufe hin und drücke E zum Einsteigen.'));
+  msg(CARS[i].name+' ausgewählt ('+CARS[i].type+'). '+(driving?(seat==='driver'?'Du sitzt am Steuer und fährst selbst.':'Du sitzt jetzt in diesem Auto.'):'Laufe hin und drücke E zum Einsteigen.'));
 }
 function nearestParked(){
   let best=-1,bd=1e9;
@@ -442,15 +549,16 @@ function enterCar(newSeat){
   mode='drive';seat=newSeat||seat||'driver';
   avatar.visible=false;
   if(seat!=='driver'){chauffeur=true;camMode=(seat==='passenger')?'inside':'backseat';}
-  else{camMode='chase';}
+  else{chauffeur=false;camMode='inside';routeStage=-1;}
   updateButtons();
-  const names={driver:'Fahrersitz – du fährst! Durchs Tor und über die Straße zur Rennstrecke.',
+  const names={driver:'Fahrersitz – du fährst selbst! W = Gas, folge den grünen Pfeilen durchs Tor auf die Straße.',
     passenger:'Beifahrersitz – der Chauffeur fährt für dich.',
     backLeft:'Hinten links eingestiegen – der Chauffeur fährt, genieß die Fahrt!',
     backRight:'Hinten rechts eingestiegen – der Chauffeur fährt, genieß die Fahrt!'};
   msg('🚪 '+names[seat]);
 }
 function exitCar(){
+  if(countdownActive&&!raceReleased){msg('🏁 Warten … erst bei „Los!“ geht es los!');return;}
   if(Math.abs(speed)>2){msg('Erst anhalten, dann aussteigen!');return;}
   mode='walk';chauffeur=false;avatar.visible=true;
   avatarPos.copy(playerPos).add(new THREE.Vector3(-2.4,0,0.6));
@@ -463,12 +571,44 @@ function toGarage(){
   updateButtons();msg('🏠 Zurück in der Luxus-Garage.');
 }
 function resetToTrack(){
+  if(countdownActive&&!raceReleased){msg('🏁 Warten … erst bei „Los!“ geht es los!');return;}
   let bi=0,bd=1e18;
   trackPts.forEach(function(p,i){const d=p.distanceToSquared(playerPos);if(d<bd){bd=d;bi=i;}});
   playerPos.copy(trackPts[bi]);lastIdx=bi;
   const t=trackTan[bi];yaw=Math.atan2(-t.x,-t.z);speed=0;
   if(mode==='walk')enterCar('driver');
   msg('↺ Auf die Rennstrecke gesetzt. Gas geben mit W!');
+}
+function updateGarageDoor(dt){
+  const focus=(mode==='drive')?playerPos:avatarPos;
+  const front=GARAGE.z-GARAGE.hd;
+  const nearDoor=gameStarted&&Math.abs(focus.x-GARAGE.x)<20&&focus.z>front-24&&focus.z<front+34;
+  doorTarget=nearDoor?1:0;
+  const step=dt*0.62;
+  doorOpen+=Math.max(-step,Math.min(step,doorTarget-doorOpen));
+  doorOpen=Math.max(0,Math.min(1,doorOpen));
+  if(garageDoorLeft&&garageDoorRight){
+    const slide=GARAGE.doorHalf/2+doorOpen*(GARAGE.doorHalf-0.25);
+    garageDoorLeft.position.x=GARAGE.x-slide;
+    garageDoorRight.position.x=GARAGE.x+slide;
+  }
+  const openEnough=doorOpen>=0.86;
+  if(doorLightRed)doorLightRed.emissiveIntensity=openEnough?0.12:2.2;
+  if(doorLightGreen)doorLightGreen.emissiveIntensity=openEnough?2.4:0.12;
+}
+function updateRouteGuide(){
+  if(mode!=='drive'||seat!=='driver'||chauffeur)return;
+  let stage;
+  if(distToTrack(playerPos.x,playerPos.z)<TRACK_WIDTH/2+4&&playerPos.z<105)stage=3;
+  else if(playerPos.z<GARAGE.z-GARAGE.hd-1&&playerPos.z>=84)stage=1;
+  else if(playerPos.z<84)stage=2;
+  else stage=0;
+  if(stage===routeStage)return;
+  routeStage=stage;
+  if(stage===0)msg('🪑 Du sitzt als Fahrer am Steuer. W = Gas, A/D = lenken. Folge den grünen Pfeilen zum Tor.',true);
+  else if(stage===1)msg('🟢 Durchs Tor! Jetzt selbst geradeaus über die Straße zur Rennstrecke.',true);
+  else if(stage===2)msg('🏁 Rennstrecke voraus! Folge dem Wegweiser geradeaus auf die Strecke.',true);
+  else msg('🏁 Auf der Rennstrecke! Jetzt Runden fahren – Kamera wechseln mit C.');
 }
 function collideGarage(p,r){
   const inX=Math.abs(p.x-GARAGE.x)<GARAGE.hw+2;
@@ -478,6 +618,11 @@ function collideGarage(p,r){
     if(Math.abs(p.x-GARAGE.x)>GARAGE.hw-r&&p.z>GARAGE.z-GARAGE.hd)p.x=GARAGE.x+Math.sign(p.x-GARAGE.x)*(GARAGE.hw-r);
     if(p.z<GARAGE.z-GARAGE.hd+r&&Math.abs(p.x-GARAGE.x)>GARAGE.doorHalf-r&&p.z>GARAGE.z-GARAGE.hd-1.5)
       p.z=(p.z<GARAGE.z-GARAGE.hd)?GARAGE.z-GARAGE.hd-r:GARAGE.z-GARAGE.hd+r;
+    /* Geschlossenes Tor blockiert die Ausfahrt, bis die Ampel grün ist. */
+    const front=GARAGE.z-GARAGE.hd;
+    if(doorOpen<0.86&&Math.abs(p.x-GARAGE.x)<GARAGE.doorHalf&&Math.abs(p.z-front)<r){
+      p.z=(p.z>=front)?front+r:front-r;
+    }
   }
   const d=Math.hypot(p.x,p.z);
   if(d>300){p.x*=300/d;p.z*=300/d;}
@@ -485,7 +630,7 @@ function collideGarage(p,r){
 function onRoadOrDriveway(p){
   if(Math.abs(p.x)<8.5&&p.z>68&&p.z<GARAGE.z+GARAGE.hd)return true;
   if(Math.abs(p.x-GARAGE.x)<GARAGE.hw&&Math.abs(p.z-GARAGE.z)<GARAGE.hd)return true;
-  return distToTrack(p.x,p.z)<10.5;
+  return distToTrack(p.x,p.z)<TRACK_WIDTH/2+0.8;
 }
 function autopilot(){
   let target;
@@ -551,7 +696,7 @@ function updateDrive(dt){
     const i=(lastIdx+k+400)%400,d=trackPts[i].distanceToSquared(playerPos);
     if(d<bd){bd=d;bi=i;}
   }
-  if(distToTrack(playerPos.x,playerPos.z)<13){
+  if(distToTrack(playerPos.x,playerPos.z)<TRACK_WIDTH/2+4){
     raceStarted=true;lapTime+=dt;
     if(lastIdx>350&&bi<50&&lapTime>25){
       if(!bestLap||lapTime<bestLap)bestLap=lapTime;
@@ -602,8 +747,9 @@ function updateCamera(dt){
   }else if(camMode==='inside'||camMode==='backseat'){
     const off=seatOffset();
     if(camMode==='backseat'&&seat.indexOf('back')!==0)off.z+=1.0;
+    if(camMode==='inside'&&seat==='driver'){off.z+=0.18;off.y+=0.04;}
     pos=localToWorld(off);
-    look=localToWorld(new THREE.Vector3(-steerVis*1.6,1.02,off.z-12));
+    look=localToWorld(new THREE.Vector3(off.x-steerVis*1.6,1.0,off.z-14));
   }else if(camMode==='hood'){
     pos=localToWorld(new THREE.Vector3(0,1.12,-CARS[selected].L*0.34));
     look=localToWorld(new THREE.Vector3(-steerVis*2,0.9,-24));
@@ -691,14 +837,20 @@ function init(){
   buildTrack();
   buildNatureAndCity();
   buildGarage();
-  avatar=makePerson();avatar.position.copy(avatarPos);scene.add(avatar);
+  avatar=makePerson();avatar.position.copy(avatarPos);avatar.visible=false;scene.add(avatar);
   rebuildCars(false);
+  /* Standardstart: als Fahrer im Auto, mittig vor dem Garagentor. */
+  mode='drive';seat='driver';camMode='inside';chauffeur=false;
+  playerPos.set(0,0,164);yaw=0;speed=0;
+  playerCar.position.set(playerPos.x,0.18,playerPos.z);
+  playerCar.rotation.y=yaw;
   /* Gegner auf der Strecke */
   const oppDefs=[1,4,2,5,6,3];
   oppDefs.forEach(function(ci,i){
     const car=makeCar(CARS[ci],false);scene.add(car);
-    opponents.push({car:car,s:i/6+0.04,speed:24+i*2.6,lane:(i%2?3.4:-3.4)});
+    opponents.push({car:car,s:i/6+0.04,speed:24+i*2.6,lane:[-7.5,-2.5,2.5,7.5,-5,5][i]});
   });
+  updateOpponents(0); /* Gegner stehen vor dem Countdown schon auf der Strecke */
   buildUI();
   updateButtons();
   animate();
@@ -728,7 +880,7 @@ function buildUI(){
   document.getElementById('chauffeurBtn').addEventListener('click',function(){
     if(mode!=='drive')enterCar('backLeft');
     chauffeur=!chauffeur;
-    if(!chauffeur&&seat!=='driver'){seat='driver';msg('Du übernimmst das Steuer!');}
+    if(!chauffeur&&seat!=='driver'){seat='driver';camMode='inside';routeStage=-1;msg('Du übernimmst das Steuer!');}
     updateButtons();
   });
   document.getElementById('soundBtn').addEventListener('click',toggleSound);
@@ -737,7 +889,9 @@ function buildUI(){
   });
   document.getElementById('startBtn').addEventListener('click',function(){
     document.getElementById('start').style.display='none';
-    msg('Willkommen in deiner Luxus-Garage! Laufe zu einem Auto und drücke E – oder wähle links einen Sitzplatz.',true);
+    gameStarted=true;
+    enterCar('driver');
+    startCountdown();
   });
   /* Touch-Steuerung */
   [['tGas','KeyW'],['tBrake','Space'],['tLeft','KeyA'],['tRight','KeyD']].forEach(function(pair){
@@ -770,7 +924,7 @@ function buildUI(){
     else if(e.code==='KeyX'&&mode==='drive')exitCar();
     else if(e.code==='KeyR')resetToTrack();
     else if(e.code==='KeyC'){
-      const order=['chase','inside','backseat','hood','orbit'];
+      const order=['inside','chase','backseat','hood','orbit'];
       camMode=order[(order.indexOf(camMode)+1)%order.length];
       updateButtons();msg('🎥 Kamera: '+camMode);
     }
@@ -796,8 +950,17 @@ function toggleSound(){
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
-  if(mode==='drive')updateDrive(dt);else{updateWalk(dt);speed=0;}
-  updateOpponents(dt);
+  updateGarageDoor(dt);
+  if(gameStarted){
+    updateCountdown(dt);
+    if(!countdownActive||raceReleased){
+      if(mode==='drive')updateDrive(dt);else{updateWalk(dt);speed=0;}
+      updateRouteGuide();
+    }else{
+      speed=0; /* Vor „Los!“ stehen bleiben */
+    }
+  }
+  if(raceReleased)updateOpponents(dt);
   updateCamera(dt);
   const focus=mode==='walk'?avatarPos:playerPos;
   sun.position.set(focus.x+90,130,focus.z+55);
