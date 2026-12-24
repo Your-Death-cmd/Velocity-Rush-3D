@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
-<link rel="stylesheet" href="style.css?v=20261224f"></head><body>
+<link rel="stylesheet" href="style.css?v=20261224i"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -13,6 +13,7 @@
 <div class="hudbox"><small>Höhe</small><b id="altitude">0</b><small>m</small></div>
 <div class="hudbox money"><small>💰 Geld</small><b id="money">500</b><small>€</small></div>
 <div class="hudbox wantedHud" id="wantedHud" style="display:none"><small>🚨 Polizei</small><b id="wantedStars"></b></div>
+<div class="hudbox wantedHud" id="prisonHud" style="display:none"><small>🔒 Gefängnis</small><b id="prisonHudText">LEBENSLANG</b></div>
 <div class="hudbox profileHud"><small>👤 Profil</small><b id="profileName">slingshot_bwai</b></div>
 </div><canvas id="minimap" width="170" height="130"></canvas></div>
 <div id="message">Willkommen in deiner Stadt! WASD laufen, Maus ziehen zum Umsehen, E = einsteigen.</div>
@@ -22,7 +23,7 @@
 <h3>📍 Schnellreise</h3><div class="btnrow places">
 <button data-place="market">🏛️ Marktplatz</button><button data-place="palace">👑 Palast</button>
 <button data-place="home">🏠 Mein Haus</button><button data-place="garage">🚗 Garage</button>
-<button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="pool">🏊 Schwimmbad</button><button data-place="family">👨‍👩‍👧‍👦 Familie</button><button data-place="city">🌆 Stadt</button></div>
+<button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="pool">🏊 Schwimmbad</button><button data-place="family">👨‍👩‍👧‍👦 Familie</button><button data-place="prison">🔒 Gefängnis</button><button data-place="city">🌆 Stadt</button></div>
 <h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
 <button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
 <button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button><button id="tvBtn">📺 TV-Fernbedienung (T)</button>
@@ -32,7 +33,7 @@
 <b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
 <b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br><b>T</b> TV-Fernbedienung im Haus · <b>V</b> 1.-Person-Ansicht<br>
 <b>Boot:</b> am Pier mit E einsteigen · W/S Gas · A/D lenken<br>
-<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/reden · Fremdes Auto mit E klauen = Polizei 🚨<br>
+<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/reden · Fremdes Auto mit E klauen = Polizei 🚨 · Erwischt = Handschellen, Rückbank, Gefängnis lebenslang! Wächter-Schlüssel am Gitter mit E nehmen und ausbrechen 🔑<br>
 Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div id="tvRemote" aria-label="TV-Fernbedienung">
 <div class="remoteHead"><span>📺 Fernbedienung</span><button id="tvClose" title="Schließen">✕</button></div>
@@ -83,7 +84,8 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <h3>🏊 Baden & Schwimmen</h3><p><b>E</b> am <b>Schwimmbad</b> (Schnellreise), am <b>Strand/Meer</b>, an der <b>Badewanne</b> oder am <b>Whirlpool</b> = ins Wasser. <b>WASD</b> schwimmen, <b>Shift</b> schneller, <b>Leertaste</b> tauchen, <b>X</b> raus.</p>
 <h3>👨‍👩‍👧‍👦 Deine Familie</h3><p>Mama, Papa, Schwester und Bruder wohnen in deinem Haus. <b>E</b> = mit ihnen reden, <b>F</b> = sie folgen dir überallhin (auch ins Wasser!), nochmal <b>F</b> = sie bleiben zu Hause.</p>
 <h3>💰 Geld & Shop</h3><p><b>B</b> = Shop: Autos, Möbel, Kleidung, Extras kaufen. Geld gibt es für <b>Aufgaben 🎯</b> im Menü und für goldene Münzen in der Welt.</p>
-<h3>🚨 Auto klauen & Polizei</h3><p>Fremde/geparkte Autos kannst du mit <b>E klauen</b> – dann verfolgt dich die Polizei mit Sirene! Sterne ⭐ zeigen, wie sehr sie dich sucht. <b>Entkommen:</b> weit wegfahren und verstecken, bis die Sterne weg sind. <b>Verhaftet:</b> wenn die Polizei dich langsam/still erwischt – dann zahlst du eine Geldstrafe. Deine eigenen Garage-/Shop-Autos darfst du immer fahren.</p>
+<h3>🚨 Auto klauen & Polizei</h3><p>Fremde/geparkte Autos kannst du mit <b>E klauen</b> – dann verfolgt dich die Polizei mit Sirene! Sterne ⭐ zeigen, wie sehr sie dich sucht. <b>Entkommen:</b> weit wegfahren und verstecken, bis die Sterne weg sind. Deine eigenen Garage-/Shop-Autos darfst du immer fahren.</p>
+<h3>🔒 Gefängnis & Ausbruch</h3><p><b>Verhaftet:</b> Erwischt dich die Polizei langsam/still, legt der Polizist dir <b>Handschellen</b> an, du sitzt auf der <b>Rückbank</b> im Polizeiauto (<b>C</b> = Rückbank-Ansicht) und fährst ins <b>Gefängnis</b> westlich der Stadt. Dort kommst du in <b>Zelle 2 – lebenslang!</b> Mit Bett (E = hinlegen), WC und Gitter. <b>Ausbruch:</b> Stell dich ans Gitter, warte, bis der <b>Wächter</b> mit dem Schlüssel am Gürtel vorbeikommt, und nimm den Schlüssel mit <b>E</b>. Dann Zellentür, Korridortür und Tor mit <b>E</b> aufschließen und rauslaufen – aber der Wächter darf dich nicht erwischen, sonst geht es zurück in die Zelle!</p>
 <h3>👤 Profile</h3><p>Im Menü auf <b>Profile</b>: registrieren, anmelden, Profil wechseln. Jedes Profil speichert getrennt.</p>
 </div></div>
 
@@ -179,4 +181,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261224h"></script></body></html>
+<script src="app.js?v=20261224i"></script></body></html>

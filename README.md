@@ -102,3 +102,23 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
 - **🏠 2. Stock in Zimmer unterteilt**: Wände + Türen für Spielzimmer,
   Billardzimmer, Gästezimmer (mit Bett/Schreibtisch), Schlafzimmer, Bad 2
   und Flur an der Treppe, mit Zimmer-Schildern.
+
+## Gefängnis, Handschellen, Ausbruch (neu)
+- **🔒 Gefängnis** westlich der Stadt (Schnellreise 🔒, Straße z=-60): hohe
+  Mauern mit Wachtürmen, großes Gitter-Tor, Hof mit Sportplatz und Bänken,
+  Zellenblock mit **4 Zellen** (Gitter, Bett mit Decke, WC, Waschbecken,
+  Tisch, Fenster mit Gitter), Mitgefangene Ben und Max, Wächter-Büro.
+- **🚔 Verhaftung**: Erwischt dich die Polizei, legt der Polizist dir
+  **Handschellen** an (sichtbar an den Händen), du sitzt auf der **Rückbank**
+  im Polizeiauto (Polizist fährt vorne, **C** = Rückbank-Ansicht, Blaulicht
+  + Sirene) und fährst über die Straßen zum Gefängnis. Dort bringt er dich
+  durchs Tor in **Zelle 2 – lebenslang!** (HUD-Anzeige 🔒 LEBENSLANG).
+  Schnellreise/PC/Billard/Schwimmen/Familie gehen als Gefangener nicht.
+- **🛏️ Zellenbett**: Mit **E** ins Bett legen und wieder aufstehen.
+- **🔑 Ausbruch**: Der **Wächter** patrouilliert im Korridor, Schlüssel
+  sichtbar am Gürtel. Stell dich ans Gitter, warte, bis er an deiner Zelle
+  steht und wegschaut, und nimm den Schlüssel mit **E**. Dann Zellentür,
+  Korridortür und Gefängnis-Tor mit **E** aufschließen und rauslaufen.
+  Sieht der Wächter dich draußen, jagt er dich – erwischt er dich, geht es
+  zurück in die Zelle und der Schlüssel ist weg. Draußen vor dem Tor:
+  Handschellen ab, frei! Neue Aufgabe „Brich aus dem Gefängnis aus“ (+250 €).
