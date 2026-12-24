@@ -6,15 +6,22 @@ Kein Rennen mehr – eine große, begehbare und befahrbare 3D-Welt im Browser
 - **Stadt** mit Straßen, Häusern, Geschäften, Bäumen, Lampen und fahrenden Autos
 - **Marktplatz** mit Brunnen, Marktständen, Bänken, Fahnen und Rathaus mit Uhrturm
 - **Palast** mit Säulenfront, Kuppel, Treppe, Statuen und Garten
-- **Mein Haus** zum Reingehen: Wohnzimmer mit Sofa, Decken und Kissen, TV mit
-  Fernbedienung (Power, 6 Programme, Lautstärke, Stumm; Taste T), Kamin,
-  Bücherregal, Küche, Esstisch, Schlafzimmer mit Bett, gemusterter Decke und
-  Kissen, Schreibtisch mit PC und Badezimmer
+- **Mein Haus, größer mit 2 Stockwerken** zum Reingehen: Erdgeschoss mit
+  Wohnzimmer (Sofa, Decken, Kissen, TV mit Fernbedienung, Taste T), Kamin,
+  Bücherregal, Küche, Esstisch, Schlafzimmer und Bad; Treppe links hoch ins
+  Obergeschoss mit 2. Schlafzimmer, Spielzimmer, Bad 2 und Balkon
 - **Luxus-Garage direkt neben dem Haus** (Steinweg dazwischen, Seiteneingang)
   mit 6 Renn-/Luxusautos zum Einsteigen und Fahren
 - **Seehafen** am Meer mit Bergen, Containerschiffen, Schlepper, Segelbooten,
   zwei Kränen, Containerstapeln, Lagerhäusern, Pier, Möwen und Leuchtturm
-  mit drehendem Lichtstrahl
+  mit drehendem Lichtstrahl – **Boot fahren**: am Pier mit E einsteigen,
+  WASD fahren, C Steuerstand-Kamera, X am Pier aussteigen
+- **Geld & Shop**: Geld verdienen mit Aufgaben (Orte besuchen, Auto/Boot/
+  Flugzeug fahren, Münzen sammeln, TV benutzen) und goldenen Münzen;
+  im Shop (B) Autos, Möbel, Kleidung und Extras kaufen – wird im Browser
+  gespeichert (localStorage)
+- **Bürgersteig + Bordstein** an allen Straßen, Zebrastreifen an Kreuzungen
+- **1.-Person-Ansicht** zu Fuß mit Taste V (Maus ziehen = umsehen)
 - **Flughafen** mit Terminal, Tower, Hangars, Startbahn und vielen Flugzeugen
   (Propellerflugzeuge, Verkehrsflugzeuge, Jets) – alle fliegbar, mit
   Cockpit-Ansicht, Instrumenten, Steuerhorn und Fahrwerk (G)
@@ -34,6 +41,7 @@ npm start
 ## Steuerung
 - Zu Fuß: WASD laufen, Shift rennen, Leertaste springen, Maus ziehen = umsehen
 - Einsteigen: E · Aussteigen: X · Kamera/Cockpit: C · TV-Fernbedienung: T
+- 1.-Person-Ansicht: V · Shop: B · Boot: W/S Gas, A/D lenken
 - Auto: W/S Gas/Bremse, A/D lenken, Leertaste Handbremse
 - Flugzeug: W/S Schub, A/D rollen, Pfeil hoch/runter Nase, G Fahrwerk
 - Handy: Touch-Knöpfe + Menü mit Schnellreise
