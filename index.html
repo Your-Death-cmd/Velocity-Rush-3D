@@ -1,1 +1,82 @@
-<!doctype html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Harbor Megacity 3D</title><link rel="stylesheet" href="./style.css"></head><body><div id="game"></div><div id="hud"><div><b id="mode">ZU FUSS</b><span id="hint">E einsteigen · L Familie · H Dach · F Vollbild</span></div><div class="right"><b><span id="speed">0</span> km/h</b><span id="extra"></span></div></div><footer>W/S vor/zurück · A/D lenken · Shift Sprint · Jet: Pfeile Schub, W/S Höhe, A/D Seitenruder · Boot: W/S + A/D</footer><script type="module" src="./main.js"></script></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Velocity Rush 3D – Garage & Rennstrecke</title>
+<meta name="description" content="Realistisches Rennspiel mit luxuriöser Garage, vielen Renn- und Luxusautos, Innenansicht und Rennstrecke.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar">
+  <div class="logo">VELOCITY <span>RUSH 3D</span></div>
+  <div id="hud">
+    <div class="hudbox"><small>Tempo</small><b id="speed">0</b><small>km/h</small></div>
+    <div class="hudbox"><small>Runde</small><b id="lap">1</b></div>
+    <div class="hudbox"><small>Zeit</small><b id="time">0:00.0</b></div>
+    <div class="hudbox"><small>Beste</small><b id="best">–</b></div>
+  </div>
+  <canvas id="minimap" width="150" height="110"></canvas>
+</div>
+
+<div id="message">Willkommen in deiner Luxus-Garage! Laufe mit WASD zu einem Auto und drücke E zum Einsteigen.</div>
+
+<aside id="panel">
+  <h2>🚗 Garage</h2>
+  <p class="hint">Auto auswählen, einsteigen und durch das Tor über die Straße auf die Rennstrecke fahren.</p>
+  <div id="carlist"></div>
+  <h3>💺 Sitzplatz</h3>
+  <div class="btnrow" id="seats">
+    <button data-seat="driver">Fahrer</button>
+    <button data-seat="passenger">Beifahrer</button>
+    <button data-seat="backLeft">Hinten links</button>
+    <button data-seat="backRight">Hinten rechts</button>
+  </div>
+  <div class="btnrow">
+    <button id="enterBtn">🚪 Einsteigen (E)</button>
+    <button id="exitBtn">Aussteigen (X)</button>
+  </div>
+  <h3>🎥 Kamera</h3>
+  <div class="btnrow">
+    <button data-cam="chase">Hinten</button>
+    <button data-cam="inside">Innen</button>
+    <button data-cam="backseat">Rückbank</button>
+    <button data-cam="hood">Motorhaube</button>
+    <button data-cam="orbit">Rundum</button>
+  </div>
+  <div class="btnrow">
+    <button id="chauffeurBtn">🧑‍✈️ Chauffeur: aus</button>
+    <button id="soundBtn">🔊 Sound: aus</button>
+    <button id="resetBtn">↺ Auf Strecke (R)</button>
+    <button id="garageBtn">🏠 Zur Garage</button>
+  </div>
+  <p class="keys">Fahren: <b>W A S D</b> / Pfeile · Bremse: <b>Leertaste</b> · Boost: <b>Shift</b><br>
+  Kamera: <b>C</b> · Einsteigen: <b>E</b> · Aussteigen: <b>X</b> · Reset: <b>R</b></p>
+</aside>
+<button id="panelToggle">☰ Menü</button>
+
+<div id="touch">
+  <div class="tleft">
+    <button id="tLeft">◀</button><button id="tRight">▶</button>
+  </div>
+  <div class="tright">
+    <button id="tBrake">■</button><button id="tGas">▲</button>
+  </div>
+</div>
+
+<div id="start">
+  <div class="startcard">
+    <div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
+    <p>Luxus-Garage · Renn- &amp; Luxusautos · Straße zur Rennstrecke<br>
+    Steig ein – als Fahrer, Beifahrer oder hinten mit Chauffeur.</p>
+    <button id="startBtn">▶ Los geht's</button>
+    <small>Alle Autos sind frei erfunden und im Spiel gebaut – keine echten Marken.</small>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

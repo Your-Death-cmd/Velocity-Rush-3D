@@ -1,16 +1,1 @@
-{
-  "name": "family-harbor-megacity-3d",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "node node_modules/vite/bin/vite.js --host 0.0.0.0",
-    "build": "node node_modules/vite/bin/vite.js build"
-  },
-  "dependencies": {
-    "three": "0.181.2"
-  },
-  "devDependencies": {
-    "vite": "7.2.2"
-  }
-}
+{"description":"Velocity Rush 3D – Luxus-Garage, Renn- und Luxusautos, Rennstrecke","engines":{"node":">=16"},"main":"server.js","name":"velocity-rush-3d","scripts":{"start":"node server.js"},"version":"1.0.0"}
