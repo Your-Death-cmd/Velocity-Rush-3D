@@ -1,1 +1,1 @@
-{"description":"Velocity Rush 3D – Luxus-Garage, Renn- und Luxusautos, Rennstrecke","engines":{"node":">=16"},"main":"server.js","name":"velocity-rush-3d","scripts":{"start":"node server.js"},"version":"1.0.0"}
+{"description": "Velocity Rush 3D – Stadt, Marktplatz, Palast, Haus, Garage und Flughafen mit fliegbaren Flugzeugen", "engines": {"node": ">=16"}, "main": "server.js", "name": "velocity-rush-3d", "scripts": {"start": "node server.js"}, "version": "2.0.0"}

@@ -1,12 +1,18 @@
-# Velocity Rush 3D 🏎️
+# Velocity Rush 3D 🌆✈️
 
-Rennspiel im Browser (Three.js, kostenlos): luxuriöse Garage mit Straße zur
-breiten Rennstrecke (28 m), 8 frei erfundene Renn- und Luxusautos.
-Standardstart als Fahrer mit Innenkamera: Countdown 3-2-1-„Los!“ abwarten,
-dann selbst durch das automatische Garagentor über die beschilderte Straße
-zur Rennstrecke fahren. Auch Beifahrer/hinten mit Chauffeur,
-Innen-/Rückbank-/Außenkamera, Gegnerautos, Rundenzeiten, Minimap,
-Touch-Steuerung.
+Kein Rennen mehr – eine große, begehbare und befahrbare 3D-Welt im Browser
+(Three.js, kostenlos):
+
+- **Stadt** mit Straßen, Häusern, Geschäften, Bäumen, Lampen und fahrenden Autos
+- **Marktplatz** mit Brunnen, Marktständen, Bänken, Fahnen und Rathaus mit Uhrturm
+- **Palast** mit Säulenfront, Kuppel, Treppe, Statuen und Garten
+- **Mein Haus** zum Reingehen: Wohnzimmer mit Sofa, Decken und Kissen, TV, Kamin,
+  Bücherregal, Küche, Esstisch, Schlafzimmer mit Bett, gemusterter Decke und
+  Kissen, Schreibtisch mit PC und Badezimmer
+- **Luxus-Garage** mit 6 Renn-/Luxusautos zum Einsteigen und Fahren
+- **Flughafen** mit Terminal, Tower, Hangars, Startbahn und vielen Flugzeugen
+  (Propellerflugzeuge, Verkehrsflugzeuge, Jets) – alle fliegbar, mit
+  Cockpit-Ansicht, Instrumenten, Steuerhorn und Fahrwerk (G)
 
 ## Lokal starten
 ```bash
@@ -21,13 +27,13 @@ npm start
 4. Kostenlosen Plan wählen. Der Port kommt aus `process.env.PORT`.
 
 ## Steuerung
-- Laufen / Fahren: WASD oder Pfeiltasten
-- Einsteigen: E · Aussteigen: X · Kamera: C · Reset auf Strecke: R
-- Bremse: Leertaste · Boost: Shift
-- Handy: Touch-Knöpfe + Menü-Knopf
+- Zu Fuß: WASD laufen, Shift rennen, Leertaste springen, Maus ziehen = umsehen
+- Einsteigen: E · Aussteigen: X · Kamera/Cockpit: C
+- Auto: W/S Gas/Bremse, A/D lenken, Leertaste Handbremse
+- Flugzeug: W/S Schub, A/D rollen, Pfeil hoch/runter Nase, G Fahrwerk
+- Handy: Touch-Knöpfe + Menü mit Schnellreise
 
 ## Ehrlich
-Alle Autos sind prozedural aus 3D-Formen gebaut (keine echten Auto-Modelle
-oder Marken, keine fremden Bilder). Sie sehen detailliert aus, sind aber
-keine fotorealistischen Originalmodelle – dafür bräuchte man gekaufte/
-lizenzierte 3D-Dateien.
+Alles ist prozedural aus 3D-Formen und eigenen Texturen gebaut (keine echten
+Marken, keine fremden Bilder oder Modelle). Die Welt ist detailliert, aber
+nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.

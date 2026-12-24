@@ -1,84 +1,38 @@
 <!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
+<html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Velocity Rush 3D – Garage & Rennstrecke</title>
-<meta name="description" content="Realistisches Rennspiel mit luxuriöser Garage, vielen Renn- und Luxusautos, Innenansicht und Rennstrecke.">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
+<title>Velocity Rush 3D – Stadt, Haus, Garage & Flughafen</title>
+<meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus, Luxus-Garage, Autos und Flughafen mit fliegbaren Flugzeugen.">
+<link rel="stylesheet" href="style.css"></head><body>
 <canvas id="game"></canvas>
-
-<div id="topbar">
-  <div class="logo">VELOCITY <span>RUSH 3D</span></div>
-  <div id="hud">
-    <div class="hudbox"><small>Tempo</small><b id="speed">0</b><small>km/h</small></div>
-    <div class="hudbox"><small>Runde</small><b id="lap">1</b></div>
-    <div class="hudbox"><small>Zeit</small><b id="time">0:00.0</b></div>
-    <div class="hudbox"><small>Beste</small><b id="best">–</b></div>
-  </div>
-  <canvas id="minimap" width="150" height="110"></canvas>
-</div>
-
-<div id="message">Du sitzt als Fahrer am Steuer. W = Gas – folge den grünen Pfeilen durchs Tor auf die Straße.</div>
-
-<aside id="panel">
-  <h2>🚗 Garage</h2>
-  <p class="hint">Standard: Du sitzt als Fahrer mit Innenkamera am Steuer und fährst selbst durch das automatische Tor über die Straße zur Rennstrecke.</p>
-  <div id="carlist"></div>
-  <h3>💺 Sitzplatz</h3>
-  <div class="btnrow" id="seats">
-    <button data-seat="driver">Fahrer (Standard)</button>
-    <button data-seat="passenger">Beifahrer</button>
-    <button data-seat="backLeft">Hinten links</button>
-    <button data-seat="backRight">Hinten rechts</button>
-  </div>
-  <div class="btnrow">
-    <button id="enterBtn">🚪 Einsteigen (E)</button>
-    <button id="exitBtn">Aussteigen (X)</button>
-  </div>
-  <h3>🎥 Kamera</h3>
-  <div class="btnrow">
-    <button data-cam="inside">Innen (Fahrer)</button>
-    <button data-cam="chase">Hinten</button>
-    <button data-cam="backseat">Rückbank</button>
-    <button data-cam="hood">Motorhaube</button>
-    <button data-cam="orbit">Rundum</button>
-  </div>
-  <div class="btnrow">
-    <button id="chauffeurBtn">🧑‍✈️ Chauffeur: aus</button>
-    <button id="soundBtn">🔊 Sound: aus</button>
-    <button id="resetBtn">↺ Auf Strecke (R)</button>
-    <button id="garageBtn">🏠 Zur Garage</button>
-  </div>
-  <p class="keys">Fahren: <b>W A S D</b> / Pfeile · Bremse: <b>Leertaste</b> · Boost: <b>Shift</b><br>
-  Kamera: <b>C</b> · Einsteigen: <b>E</b> · Aussteigen: <b>X</b> · Reset: <b>R</b></p>
-</aside>
+<div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
+<div id="hud">
+<div class="hudbox"><small>Ort</small><b id="place">Marktplatz</b></div>
+<div class="hudbox"><small>Modus</small><b id="mode">Zu Fuß</b></div>
+<div class="hudbox"><small>Tempo</small><b id="speed">0</b><small>km/h</small></div>
+<div class="hudbox"><small>Höhe</small><b id="altitude">0</b><small>m</small></div>
+</div><canvas id="minimap" width="170" height="130"></canvas></div>
+<div id="message">Willkommen in deiner Stadt! WASD laufen, Maus ziehen zum Umsehen, E = einsteigen.</div>
+<div id="prompt"></div>
+<aside id="panel"><h2>🌆 Deine Welt</h2>
+<p class="hint">Kein Rennen mehr: Erkunde Stadt, Haus, Garage und Flughafen. Steige in Autos und Flugzeuge ein.</p>
+<h3>📍 Schnellreise</h3><div class="btnrow places">
+<button data-place="market">🏛️ Marktplatz</button><button data-place="palace">👑 Palast</button>
+<button data-place="home">🏠 Mein Haus</button><button data-place="garage">🚗 Garage</button>
+<button data-place="airport">✈️ Flughafen</button><button data-place="city">🌆 Stadt</button></div>
+<h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
+<button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
+<button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button></div>
+<div class="keys"><b>Zu Fuß:</b> WASD · Shift rennen · Leertaste springen<br>
+<b>Auto:</b> W/S Gas/Bremse · A/D lenken · Leertaste Handbremse<br>
+<b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
+<b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br>
+Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <button id="panelToggle">☰ Menü</button>
-
-<div id="touch">
-  <div class="tleft">
-    <button id="tLeft">◀</button><button id="tRight">▶</button>
-  </div>
-  <div class="tright">
-    <button id="tBrake">■</button><button id="tGas">▲</button>
-  </div>
-</div>
-
-<div id="countdown" aria-live="assertive"></div>
-
-<div id="start">
-  <div class="startcard">
-    <div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
-    <p>Du sitzt als Fahrer am Steuer – Innenkamera wie im echten Auto.<br>
-    Countdown abwarten, bei „Los!“ selbst durchs Tor auf die Straße zur breiten Rennstrecke fahren.</p>
-    <button id="startBtn">▶ Rennen starten</button>
-    <small>Alle Autos sind frei erfunden und im Spiel gebaut – keine echten Marken.</small>
-  </div>
-</div>
-
+<div id="touch"><div class="tleft"><button id="tLeft">◀</button><button id="tRight">▶</button></div>
+<div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
+<div id="start"><div class="startcard"><div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
+<p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein Haus mit Möbeln und Decken, eine Luxus-Garage mit Autos<br>und ein Flughafen mit vielen Flugzeugen zum Fliegen.</p>
+<button id="startBtn">▶ Welt betreten</button><small>Alle Autos und Flugzeuge sind frei erfunden – keine echten Marken.</small></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<script src="app.js"></script></body></html>
