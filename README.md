@@ -80,8 +80,9 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
 - **🚨 Auto klauen + Polizei (gewaltfrei)**: Fremde/geparkte/Stadt-Autos mit
   **E klauen** → 2 Sterne ⭐, Polizeiautos mit Blaulicht + Sirene verfolgen dich,
   Sterne steigen bis 5. Entkommen: weit weg + verstecken, Sterne sinken.
-  Verhaftet: Polizei nah und du langsam/still → Geldstrafe (100 € pro Stern),
-  zurück zum Marktplatz. Eigene Garage-/Shop-Autos sind immer erlaubt.
+  Verhaftet: Polizei nah (bis 16 m) und du langsam/stehend – auch langsam
+  weiterfahren zählt, roter Verhaftungs-Balken im HUD füllt sich in ~1 s.
+  Eigene Garage-/Shop-Autos geben keine Sterne und sind immer erlaubt.
 
 ## Billard, Baden, Familie, Türen (neu)
 - **🎱 Billard spielen**: Tisch im Billardzimmer (2. Stock), mit **E** starten.

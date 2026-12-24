@@ -1768,7 +1768,9 @@ function tryEnter(){
   if(state.mode==='car'&&v.userData.owner==='foreign'&&!v.userData.stolen)stealCar(v);
   player.visible=false;
   if(state.mode==='car'){
-    message(v.userData.stolen?('🚨 Geklautes Auto! Polizei kommt – fahr weg und versteck dich, bis die Sterne weg sind! W Gas, A/D lenken, X aussteigen.'):(v.userData.name+' – W Gas, A/D lenken, C Innenkamera, X aussteigen.'));
+    message(v.userData.stolen?('🚨 Geklautes Auto! Polizei kommt – fahr weg und versteck dich, bis die Sterne weg sind! Ist sie nah und du langsam/stehend, wirst du verhaftet → Gefängnis! W Gas, A/D lenken, X aussteigen.')
+      :(v.userData.owner==='mine'?(v.userData.name+' – dein eigenes Auto, keine Polizei. Für Sterne/Gefängnis ein fremdes Stadt-Auto klauen (E, da steht KLAUEN). W Gas, A/D lenken, X aussteigen.')
+      :(v.userData.name+' – W Gas, A/D lenken, C Innenkamera, X aussteigen.')));
   }else if(state.mode==='boat'){
     message(v.userData.name+' ⛵ – W Gas, S bremsen/rückwärts, A/D lenken, C Steuerstand-Kamera, X am Pier aussteigen.');
   }else{
@@ -2205,12 +2207,21 @@ function updateCoins(dt){
 
 
 /* ---------- Auto klauen + Polizei-Verfolgung (Sterne, Sirene, entkommen/verhaftet) ---------- */
-const wanted={stars:0,escape:0,bust:0,chaseTime:0,seen:true};
+const wanted={stars:0,escape:0,bust:0,chaseTime:0,seen:true,nearest:1e9};
+/* Verhaftung leicht erreichbar: Polizei nah (bis 16 m) + langsam/stehend.
+   bust läuft 0..BUST_FULL; der rote Balken im HUD zeigt den Fortschritt. */
+const BUST_FULL=1.2,BUST_RADIUS=16;
 let sirenAudio=null,sirenOsc=null,sirenGain=null,sirenTimer=0;
 function updateWantedUI(){
   const hud=$('wantedHud');
   hud.style.display=wanted.stars>0?'block':'none';
   $('wantedStars').textContent='⭐'.repeat(wanted.stars)+'☆'.repeat(5-wanted.stars);
+  const pct=Math.round(clamp(wanted.bust/BUST_FULL,0,1)*100);
+  const bar=$('bustBar');if(bar)bar.style.width=pct+'%';
+  const hint=$('wantedHint');
+  if(hint)hint.textContent=pct>3?('🚔 VERHAFTUNG '+pct+'% – fahr schnell weg!')
+    :(wanted.nearest<22?'🚔 Polizei ist nah! Nicht langsam werden!'
+    :'Fahr weit weg und versteck dich!');
 }
 function sirenStart(){
   try{
@@ -2225,7 +2236,7 @@ function sirenStart(){
 }
 function sirenStop(){if(sirenGain)sirenGain.gain.value=0;}
 function policeSpawnPos(i){
-  const a=rand(0,Math.PI*2),dist=48+i*9;
+  const a=rand(0,Math.PI*2),dist=30+i*7;
   let x=state.pos.x+Math.cos(a)*dist,z=state.pos.z+Math.sin(a)*dist;
   // auf nächste Stadtstraße setzen (Straßen bei -120..120 alle 60)
   if(Math.abs(state.pos.x)<170&&Math.abs(state.pos.z)<170){
@@ -2253,9 +2264,9 @@ function stealCar(v){
   v.userData.stolen=true;v.userData.claimed=true; // Stadt-Auto fährt nicht mehr selbst
   save.stats.stolen=(save.stats.stolen||0)+1;saveGame();
   wanted.stars=clamp(Math.max(wanted.stars+1,2),1,5);
-  wanted.escape=0;wanted.bust=0;wanted.chaseTime=0;
+  wanted.escape=0;wanted.bust=0;wanted.chaseTime=0;wanted.nearest=1e9;
   updateWantedUI();activatePolice();sirenStart();
-  message('🚨 AUTO GEKLAUT! Polizei verfolgt dich '+'⭐'.repeat(wanted.stars)+' – fahr weit weg und versteck dich!');
+  message('🚨 AUTO GEKLAUT! Polizei verfolgt dich '+'⭐'.repeat(wanted.stars)+'! Ist sie nah an dir und du fährst langsam oder stehst, wirst du VERHAFTET → Handschellen → Gefängnis! Schnell wegfahren = entkommen.');
 }
 function endWanted(escaped){
   wanted.stars=0;wanted.escape=0;wanted.bust=0;wanted.chaseTime=0;
@@ -2296,27 +2307,52 @@ function updatePolice(dt){
     message('🚨 Mehr Polizei! Jetzt '+'⭐'.repeat(wanted.stars));
   }
   let nearest=1e9;
+  const pSpeed=playerSpeedMs();
   policeCars.forEach((pc,i)=>{
     if(!pc.userData.active)return;
     const u=pc.userData;
     const dx=state.pos.x-pc.position.x,dz=state.pos.z-pc.position.z;
     const dist=Math.hypot(dx,dz);nearest=Math.min(nearest,dist);
-    // Kein Teleport: wer wirklich weit weg ist, kann entkommen (Sterne sinken).
-    const targetHeading=Math.atan2(dx,dz);
+    /* Festhängen an Gebäuden verhindern: hängt ein Polizeiauto fest und ist
+       noch in Sichtweite (nicht weit weg = Entkommen bleibt möglich),
+       setzt es sich auf eine Straße in der Nähe neu an. */
+    u.stuckT=(u.stuckT||0)+dt;
+    if(u.stuckT>2.5){
+      const moved=u.lastX===undefined?99:Math.hypot(pc.position.x-u.lastX,pc.position.z-u.lastZ);
+      if(moved<1&&dist>18&&dist<58){
+        const sp=policeSpawnPos(i);
+        pc.position.set(sp[0],0,sp[1]);u.speed=8;
+        u.heading=Math.atan2(state.pos.x-sp[0],state.pos.z-sp[1]);
+      }
+      u.lastX=pc.position.x;u.lastZ=pc.position.z;u.stuckT=0;
+    }
+    // Ziel leicht vor dem Spieler (Abfangen statt Hinterherfahren)
+    let tx=state.pos.x,tz=state.pos.z;
+    if(state.mode==='car'&&state.vehicle){
+      const lead=clamp(pSpeed*.35,0,9);
+      tx+=Math.sin(state.vehicle.userData.heading)*lead;
+      tz+=Math.cos(state.vehicle.userData.heading)*lead;
+    }
+    const targetHeading=Math.atan2(tx-pc.position.x,tz-pc.position.z);
     let diff=((targetHeading-u.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
-    u.heading+=clamp(diff,-1.9*dt,1.9*dt);
-    const maxSpeed=(state.mode==='walk'?13.5:23+wanted.stars*2.2)+clamp(dist/28,0,9);
-    const want=dist<8?Math.min(maxSpeed,playerSpeedMs()+2):maxSpeed;
-    u.speed=lerp(u.speed,want,dt*1.6);
+    u.heading+=clamp(diff,-2.6*dt,2.6*dt);
+    const maxSpeed=(state.mode==='walk'?15:27+wanted.stars*2)+clamp(dist/18,0,12);
+    /* Nah dran: nicht zu früh abbremsen, sondern wirklich ranfahren und
+       neben dem Spieler stehen bleiben (damit Verhaftung auslösen kann). */
+    const want=dist<4.5?pSpeed
+      :dist<9?Math.min(maxSpeed,Math.max(7,pSpeed+4))
+      :maxSpeed;
+    u.speed=lerp(u.speed,want,dt*2.2);
     pc.position.x+=Math.sin(u.heading)*u.speed*dt;
     pc.position.z+=Math.cos(u.heading)*u.speed*dt;
     pc.position.y=0;pc.rotation.set(0,u.heading,0);
     collideMove(pc.position,1.55);
     u.wheels.forEach(w=>w.rotation.x+=u.speed*dt/.42);
     // Polizei blockiert sanft: geklautes Auto wird langsamer (keine Gewalt/Schaden)
-    if(state.mode==='car'&&state.vehicle&&dist<5.2)
-      state.vehicle.userData.speed*=Math.pow(.25,dt);
+    if(state.mode==='car'&&state.vehicle&&dist<10)
+      state.vehicle.userData.speed*=Math.pow(dist<6?.12:.35,dt);
   });
+  wanted.nearest=nearest;
   wanted.seen=nearest<42&&state.pos.y<14;
   // Entkommen: Polizei sieht dich nicht mehr -> Sterne sinken
   if(!wanted.seen){
@@ -2327,13 +2363,25 @@ function updatePolice(dt){
       message('👀 Polizei verliert dich … noch '+'⭐'.repeat(wanted.stars)+' – bleib versteckt!');
     }
   }else wanted.escape=Math.max(0,wanted.escape-dt*2);
-  // Verhaftet: Polizei nah + du langsam/still
-  if(nearest<8.5&&playerSpeedMs()<3.2&&state.pos.y<3){
-    wanted.bust+=dt;
-    if(wanted.bust>.4&&Math.floor(wanted.bust*2)!==Math.floor((wanted.bust-dt)*2))
-      message('🚔 Polizei: „Halt! Stehen bleiben!“ Fahr schnell weg!');
-    if(wanted.bust>2.6){busted();return;}
-  }else wanted.bust=Math.max(0,wanted.bust-dt*1.6);
+  /* Verhaftet: Polizei nah = verhaftet, auch fahrend langsam.
+     Früher: nur <8,5 m und <3,2 m/s (~11 km/h) für 2,6 s am Stück –
+     praktisch nie erreichbar. Jetzt: bis 16 m, bis ~29 km/h voll,
+     bis ~50 km/h langsamer Fortschritt, sehr nah dran sogar schneller.
+     Fortschritt zerfällt nur langsam, kurze Pausen zählen also mit. */
+  let bustRate=0;
+  if(nearest<BUST_RADIUS&&state.pos.y<3){
+    if(pSpeed<=8)bustRate=nearest<=7?1.6:nearest<=11?1.2:.8;
+    else if(pSpeed<=14&&nearest<=10)bustRate=.55;
+    else if(pSpeed<=18&&nearest<=6.5)bustRate=.35;
+  }
+  if(bustRate>0){
+    const before=wanted.bust;
+    wanted.bust+=dt*bustRate;
+    if(before<.25&&wanted.bust>=.25)
+      message('🚔 Polizei: „Halt! Stehen bleiben!“ Der rote Balken oben füllt sich – fahr schnell weg oder lass dich verhaften!');
+    if(wanted.bust>=BUST_FULL){updateWantedUI();busted();return;}
+  }else wanted.bust=Math.max(0,wanted.bust-dt*.35);
+  updateWantedUI();
   // Sirene: zwei Töne im Wechsel, leise
   if(sirenOsc&&sirenGain){
     sirenTimer+=dt;
@@ -3860,7 +3908,9 @@ function animate(){
     const v=nearestVehicle();const nearPC=window.__vrNearPC&&window.__vrNearPC();
     $('prompt').style.display=(v||nearPC)?'block':'none';
     if(nearPC)$('prompt').textContent='E / P – 💻 PC benutzen (Passwort, BlockWelt, Obby)';
-    else if(v)$('prompt').textContent=(v.userData.kind==='car'&&v.userData.owner==='foreign'&&!v.userData.stolen)?'E – 🚨 '+v.userData.name+' KLAUEN (Polizei kommt!)':'E – '+v.userData.name+' einsteigen';
+    else if(v)$('prompt').textContent=(v.userData.kind==='car'&&v.userData.owner==='foreign'&&!v.userData.stolen)?'E – 🚨 '+v.userData.name+' KLAUEN (Polizei kommt!)'
+      :(v.userData.kind==='car'&&v.userData.owner==='mine')?'E – '+v.userData.name+' einsteigen (dein Auto, keine Polizei)'
+      :'E – '+v.userData.name+' einsteigen';
   }else $('prompt').style.display='none';
   if(audio&&gain){
     const target=soundOn?(state.mode==='walk'?.012:.05+kmh/900):0;
