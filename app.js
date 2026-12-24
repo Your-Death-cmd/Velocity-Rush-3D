@@ -922,20 +922,41 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   box(g,7.5,.3,3.6,MAT.wood,8,5.02,D/2+1.8);
   box(g,7.5,1,.16,MAT.dark,8,5.75,D/2+3.55);
   box(g,.16,1,3.6,MAT.dark,4.3,5.75,D/2+1.8);box(g,.16,1,3.6,MAT.dark,11.7,5.75,D/2+1.8);
-  // Innenwände Erdgeschoss: Schlafzimmer links, Bad rechts hinten
+  // Innenwände Erdgeschoss: Schlafzimmer links, Bad rechts hinten (mit Türlücken für Q-Türen)
   box(g,.35,4.8,13,inner,-4,2.4,-5.5);
   box(g,9,4.8,.35,inner,-10.5,2.4,1);
+  box(g,2,1.1,.35,inner,-5,4.25,1); // Sturz über Schlafzimmertür
   box(g,.35,4.8,9,inner,6,2.4,-7.5);
-  box(g,9,4.8,.35,inner,10.5,2.4,-3);
-  // Innenwände Obergeschoss
-  box(g,.35,4.8,17,inner,4,7.6,-6);
-  box(g,15,4.8,.35,inner,11.5,7.6,2.5);
-  box(g,.35,4.8,11,inner,-7,7.6,9.5);
+  box(g,2.9,4.8,.35,inner,7.45,2.4,-3);box(g,4.2,4.8,.35,inner,12.9,2.4,-3);
+  box(g,1.8,1.1,.35,inner,9.9,4.25,-3); // Sturz über Badtür
+  /* Innenwände Obergeschoss: Zimmer unterteilt
+     Schlafzimmer (Ost/Nord) · Bad 2 (Ost/Süd) · Spielzimmer (Mitte/Nord)
+     Billardzimmer (Mitte/Süd) · Gästezimmer (West/Süd) · Flur an der Treppe */
+  // Ostwand x=4 mit Türen zu Schlafzimmer (z=-7..-5.2) und Bad 2 (z=7..8.8)
+  box(g,.35,4.8,8,inner,4,7.6,-11);box(g,.35,4.8,7.7,inner,4,7.6,-1.35);
+  box(g,.35,4.8,4.5,inner,4,7.6,4.75);box(g,.35,4.8,6.2,inner,4,7.6,11.9);
+  box(g,.35,1.1,1.8,inner,4,9.45,-6.1);box(g,.35,1.1,1.8,inner,4,9.45,7.9);
+  box(g,15,4.8,.35,inner,11.5,7.6,2.5); // Schlafzimmer | Bad 2
+  // Wand Spielzimmer | Billardzimmer z=2.5, Tür x=-2..-.2
+  box(g,12.5,4.8,.35,inner,-8.25,7.6,2.5);box(g,4.2,4.8,.35,inner,1.9,7.6,2.5);
+  box(g,1.8,1.1,.35,inner,-1.1,9.45,2.5);
+  // Wand Gästezimmer | Billardzimmer x=-7, Tür z=8..9.8
+  box(g,.35,4.8,5.5,inner,-7,7.6,5.25);box(g,.35,4.8,5.2,inner,-7,7.6,12.4);
+  box(g,.35,1.1,1.8,inner,-7,9.45,8.9);
+  // Zimmer-Schilder oben
+  sign(g,'🎱 BILLARDZIMMER',6.4,1.05,-5,9.55,2.28,Math.PI,'#14532d','#ffffff');
+  sign(g,'🛏️ GÄSTEZIMMER',6,1.05,-13,9.55,4.2,0,'#7c2d12','#ffffff');
+  sign(g,'🚪 FLUR',3.6,.95,-16.7,9.55,4.2,0,'#334155','#ffffff');
   collide(86,75,39,1);collide(67,90,1,31);collide(105,90,1,31);
   collide(75.4,105,17,1);collide(96.6,105,17,1);
   collide(82,84.5,1,13);collide(75.5,91,9,1);
-  collide(92,82.5,1,9);collide(96.5,87,9,1);
-  collide(90,84,1,17,5,10);collide(97.5,92.5,15,1,5,10);collide(79,99.5,1,11,5,10);
+  collide(92,82.5,1,9);collide(93.45,87,2.9,1);collide(98.9,87,4.2,1);
+  // Obergeschoss-Wände (Türlücken frei, Türen blockieren selbst wenn zu)
+  collide(90,79,1,8,5,10);collide(90,88.65,1,7.7,5,10);
+  collide(90,94.75,1,4.5,5,10);collide(90,101.9,1,6.2,5,10);
+  collide(97.5,92.5,15,1,5,10);
+  collide(77.75,92.5,12.5,1,5,10);collide(87.9,92.5,4.2,1,5,10);
+  collide(79,95.25,1,5.5,5,10);collide(79,102.4,1,5.2,5,10);
   collide(94,108.6,7.6,1,5,6.4);collide(90.3,106.8,1,3.8,5,6.4);collide(97.7,106.8,1,3.8,5,6.4);
   collide(71.35,87,.5,13,0,6); // Treppengeländer-Seite
   // Dach, Fenster, Tür, Terrasse
@@ -1172,6 +1193,20 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   // Raum-Schilder an den Türen oben
   sign(g,'🎮 SPIELEN',3.6,.9,-6,F+3.9,2.28,Math.PI,'#14532d','#ffffff');
   sign(g,'🌙 SCHLAFEN',3.6,.9,11.5,F+3.9,2.28,Math.PI,'#312e81','#e0e7ff');
+  /* Gästezimmer (West/Süd oben): Bett, Decke, Schreibtisch, Teppich */
+  plane(g,10,9,M(0x9a3412,{roughness:1}),-13,F+.04,9.5);
+  plane(g,8.6,7.6,M(0xc2410c,{roughness:1}),-13,F+.05,9.5);
+  box(g,4.2,.75,6,MAT.wood,-15.5,F+.55,10.5);
+  box(g,4.2,1.9,.35,MAT.wood,-15.5,F+1.45,13.35);
+  box(g,3.9,.55,5.6,M(0xffffff,{roughness:1}),-15.5,F+1.1,10.4);
+  box(g,4.05,.34,3.9,M(0xffffff,{map:TEX.blanket,roughness:1}),-15.5,F+1.45,9.3);
+  cushion(g,1.5,.42,.95,0xffffff,-16.4,F+1.6,12.5);cushion(g,1.5,.42,.95,0xffffff,-14.6,F+1.6,12.5);
+  box(g,3.4,.18,1.4,MAT.wood,-9.5,F+1.05,13.6);
+  box(g,1.6,1.05,.1,MAT.black,-9.5,F+1.9,14.05);
+  sign(g,'GAST',1.25,.6,-9.5,F+1.9,13.98,Math.PI,'#111827','#fbbf24');
+  box(g,1,.16,.95,M(0x16a34a),-9.5,F+.7,12.6);
+  cyl(g,.5,.68,.95,M(0x8a5a3b),-17.6,F+.68,5.6,14);sph(g,1,MAT.leaf,-17.6,F+2,5.6);
+  sign(g,'🖼️',2.1,1.6,-13,F+3.2,14.68,Math.PI,'#ffedd5','#9a3412');
 
   /* Kaufbare Möbel (Shop) – erst sichtbar, wenn gekauft */
   function shopGroup(id){const gr=new THREE.Group();gr.visible=false;g.add(gr);
@@ -1190,13 +1225,21 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
    for(let i=0;i<6;i++)sph(gr,.22,M([0xf97316,0xfacc15,0xef4444][i%3]),
      11.4+i*.48,1.7+(i%3)*.45,2.5,1.5,.7,.6);
    sph(gr,.5,MAT.leaf,11.3,1.55,2.5,1,1.6,1);sph(gr,.4,MAT.leaf2,13.9,1.5,2.5,1,1.4,1);}
-  {const gr=shopGroup('billard'); // Billardtisch oben
-   box(gr,5.4,.35,2.9,M(0x166534,{roughness:1}),-5,F+1.05,7);
+  {const gr=shopGroup('billard');gr.visible=true; // Billardtisch oben – immer spielbar mit E
    box(gr,5.8,.5,3.3,MAT.wood,-5,F+.82,7);
+   box(gr,5.4,.35,2.9,M(0x166534,{roughness:1}),-5,F+1.05,7);
+   // Banden + Taschen
+   box(gr,5.9,.34,.28,M(0x14532d),-5,F+1.28,5.42);box(gr,5.9,.34,.28,M(0x14532d),-5,F+1.28,8.58);
+   box(gr,.28,.34,3.3,M(0x14532d),-7.82,F+1.28,7);box(gr,.28,.34,3.3,M(0x14532d),-2.18,F+1.28,7);
+   [[-7.7,5.55],[-5,5.5],[-2.3,5.55],[-7.7,8.45],[-5,8.5],[-2.3,8.45]].forEach(p=>
+     cyl(gr,.3,.24,.3,MAT.black,p[0],F+1.3,p[1],16));
    [[-2.5,-1.35],[2.5,-1.35],[-2.5,1.35],[2.5,1.35]].forEach(p=>
      box(gr,.3,.85,.3,MAT.dark,-5+p[0],F+.42,7+p[1]));
-   for(let i=0;i<8;i++)sph(gr,.17,M([0xffffff,0xdc2626,0xfacc15,0x2563eb,0x111827][i%5]),
-     -6.8+i*.55,F+1.38,7+((i%3)-1)*.5);}
+   sign(gr,'🎱 BILLARD · E',4.6,1,-5,F+3.4,5.28,0,'#14532d','#ffffff');
+   // Queue-Ständer an der Wand
+   box(gr,.18,2.6,.18,MAT.wood,-8.6,F+1.3,7);
+   for(let i=0;i<3;i++){const q=cyl(gr,.045,.06,3,M(0xd6a35c),-8.35,F+1.55,6.2+i*.8,8);q.rotation.z=.18;}
+   collide(81,97,6.2,3.7,5,7);}
   {const gr=shopGroup('pflanzen'); // Große Pflanzen
    [[-13,12],[13,12],[-13,-13]].forEach(p=>{
      cyl(gr,.65,.85,1.1,M(0x8a5a3b),p[0],.85,p[1],14);
@@ -1633,8 +1676,9 @@ const playerMats={shirt:M(0x2563eb),cap:M(0xdc2626),pants:M(0x1f2937),skin:M(0xf
   const mohG=new THREE.Group();player.add(mohG);player.userData.hairStyles.mohawk=mohG;
   box(mohG,.16,.55,.78,playerMats.hair,0,2.38,0);
   player.userData.hairStyles.bald=new THREE.Group();player.add(player.userData.hairStyles.bald);
+  player.userData.arms=[];
   [-.48,.48].forEach(x=>{
-    const arm=cyl(player,.13,.13,.95,playerMats.shirt,x,1.12,0,10);arm.rotation.z=x>0?-.18:.18;
+    const arm=cyl(player,.13,.13,.95,playerMats.shirt,x,1.12,0,10);arm.rotation.z=x>0?-.18:.18;player.userData.arms.push(arm);
     sph(player,.15,playerMats.skin,x*1.18,.62,0);
   });
   player.userData.legs=[];
@@ -1658,6 +1702,9 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyE')tryEnter();
+  if(e.code==='KeyF'&&window.__vrFamilyFollow)window.__vrFamilyFollow();
+  if(e.code==='KeyQ'&&window.__vrToggleDoor)window.__vrToggleDoor();
+  if(e.code==='KeyR'&&state.mode==='billard'&&window.__vrBillardReset)window.__vrBillardReset();
   if(e.code==='KeyX')exitVehicle();
   if(e.code==='KeyC')cycleCamera();
   if(e.code==='KeyT')toggleRemote();
@@ -1710,7 +1757,9 @@ function nearestVehicle(){
   return best;
 }
 function tryEnter(){
+  if(state.mode==='billard'){if(window.__vrBillardShoot)window.__vrBillardShoot();return;}
   if(state.mode!=='walk')return;
+  if(window.__vrTryInteract&&window.__vrTryInteract())return;
   if(window.__vrNearPC&&window.__vrNearPC()){window.__vrOpenPC();return;}
   const v=nearestVehicle();if(!v){message('Kein Auto oder Flugzeug in der Nähe.');return;}
   state.vehicle=v;state.mode=v.userData.kind;state.cameraMode=0;
@@ -1727,6 +1776,8 @@ function tryEnter(){
   updateModeLabel();
 }
 function exitVehicle(){
+  if(state.mode==='billard'||state.mode==='swim'){
+    if(window.__vrExitActivity)window.__vrExitActivity();return;}
   if(state.mode==='walk'||!state.vehicle)return;
   const v=state.vehicle;
   if(state.mode==='boat'){
@@ -1760,7 +1811,7 @@ $('cameraBtn').addEventListener('click',cycleCamera);
 $('enterBtn').addEventListener('click',tryEnter);
 $('exitBtn').addEventListener('click',exitVehicle);
 function updateModeLabel(){
-  $('mode').textContent=state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':'Flugzeug';
+  $('mode').textContent=state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':state.mode==='billard'?'🎱 Billard':state.mode==='swim'?'🏊 Baden':'Flugzeug';
 }
 const places={
  market:[0,17,0,'Marktplatz: Brunnen, Stände und Rathaus.'],
@@ -1768,13 +1819,15 @@ const places={
  home:[86,118,0,'Dein großes Haus mit 2 Stockwerken: Treppe links hoch. Garage direkt daneben, TV mit Fernbedienung (T).'],
  garage:[132,118,0,'Luxus-Garage direkt neben deinem Haus – Weg dazwischen. Steige mit E in ein Auto ein.'],
  harbor:[13,240,Math.PI,'Seehafen: Am Pier steht dein Boot – mit E einsteigen und mit WASD fahren!'],
+ pool:[218,226,0,'🏊 Schwimmbad am Seehafen: Mit E ins Wasser, WASD schwimmen, X raus. Daneben ist das Meer zum Baden!'],
+ family:[86,112,0,'👨‍👩‍👧‍👦 Deine Familie ist im Haus: E = reden, F = sie folgen dir / bleiben hier.'],
  airport:[372,168,-Math.PI/4,'Flughafen: Das Startflugzeug steht auf der Bahn. E einsteigen, W Schub, ↑ abheben.'],
  city:[34,34,Math.PI/4,'Stadt: Häuser, Geschäfte, Straßen und Autos.']
 };
 document.querySelectorAll('[data-place]').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const p=places[btn.dataset.place];
-    if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;updateModeLabel();}
+    if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;player.rotation.x=0;updateModeLabel();}
     state.pos.set(p[0],0,p[1]);state.yaw=p[2];state.velY=0;
     if(window.__vrWanted&&__vrWanted.stars>0&&window.__vrPolice)
       __vrPolice.forEach((pc,i)=>{if(pc.userData.active){
@@ -1813,24 +1866,27 @@ const PROFILES_KEY='velocityRushProfilesV2';
 const ALL_SHOP_IDS=['car-cabrio','car-gold','car-racer','gaming','aquarium','billard','pflanzen','whirlpool',
  'outfit-rot','outfit-gruen','outfit-gold','outfit-neon','skateboard','turboschuhe','magnet'];
 const ALL_TASK_IDS=['visit-market','visit-palace','visit-palace-inside','visit-home','visit-garage','visit-harbor',
- 'visit-airport','car-300','boat-200','plane-500','coins-5','tv-3','buy-1'];
+ 'visit-airport','car-300','boat-200','plane-500','coins-5','tv-3','buy-1','billard-1','swim-1','family-talk'];
 function freshSave(){return{money:500,owned:[],tasks:[],visited:[],outfit:null,look:null,pcPass:null,blockWelt:null,
-  stats:{car:0,plane:0,boat:0,coins:0,tv:0,obby:0,block:0,stolen:0,escapes:0,busted:0}};}
+  stats:{car:0,plane:0,boat:0,coins:0,tv:0,obby:0,block:0,stolen:0,escapes:0,busted:0,billard:0,swim:0,family:0}};}
 function slingshotSave(){const d=freshSave();
   d.money=99999;d.owned=ALL_SHOP_IDS.slice();d.tasks=ALL_TASK_IDS.slice();
   d.visited=['Marktplatz','Palast','Palast innen','Mein Haus','Garage neben Haus','Seehafen','Flughafen','Stadt'];
   d.outfit='outfit-gold';
   d.look={skin:'#f2c49b',hairColor:'#111827',hair:'cap',shirt:'#f59e0b',cap:'#fbbf24',pants:'#111827',shoes:'#ffffff'};
-  d.stats={car:5000,plane:5000,boat:3000,coins:99,tv:20,obby:3,block:50,stolen:0,escapes:0,busted:0};
+  d.stats={car:5000,plane:5000,boat:3000,coins:99,tv:20,obby:3,block:50,stolen:0,escapes:0,busted:0,billard:25,swim:10,family:20};
   return d;}
 function hashProfilePass(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
   return 'h'+h.toString(36)+'_'+s.length;}
+/* Von Vincent gewähltes Passwort für slingshot_bwai – nur als Hash, nie im Klartext. */
+const SLINGSHOT_PASS_HASH='h18w7z6w_12';
 let profileStore={profiles:{},current:'slingshot_bwai'};
 try{const raw=localStorage.getItem(PROFILES_KEY);
   if(raw){const d=JSON.parse(raw);if(d&&d.profiles)profileStore=d;}
 }catch(e){}
 if(!profileStore.profiles['slingshot_bwai'])
-  profileStore.profiles['slingshot_bwai']={name:'slingshot_bwai',passHash:null,save:slingshotSave()};
+  profileStore.profiles['slingshot_bwai']={name:'slingshot_bwai',passHash:SLINGSHOT_PASS_HASH,save:slingshotSave()};
+else profileStore.profiles['slingshot_bwai'].passHash=SLINGSHOT_PASS_HASH;
 if(!profileStore.profiles['gast']){
   let guest=freshSave();
   try{const raw=localStorage.getItem('velocityRushSaveV1');   // alten Spielstand als Gast übernehmen
@@ -1841,6 +1897,10 @@ if(!profileStore.profiles['gast']){
 if(!profileStore.profiles[profileStore.current])profileStore.current='slingshot_bwai';
 const currentProfileKey=profileStore.current;
 const currentProfile=profileStore.profiles[currentProfileKey];
+let profileAuthed=!currentProfile.passHash;
+try{profileAuthed=profileAuthed||sessionStorage.getItem('vrProfileAuthed')===currentProfileKey;}catch(e){}
+function markProfileAuthed(key){profileAuthed=true;
+  try{sessionStorage.setItem('vrProfileAuthed',key);}catch(e){}}
 const save=Object.assign(freshSave(),currentProfile.save||{});
 save.stats=Object.assign(freshSave().stats,(currentProfile.save||{}).stats||{});
 ['owned','tasks','visited'].forEach(k=>{if(!Array.isArray(save[k]))save[k]=[];});
@@ -1872,14 +1932,13 @@ function renderProfiles(){
     btn.addEventListener('click',()=>{
       $('profileUser').value=pr.name;$('profilePass').focus();
       profileMsg(pr.passHash?'Gib das Passwort für '+pr.name+' ein und klicke Anmelden.'
-        :(key==='slingshot_bwai'?'Setze beim ersten Mal dein Passwort für slingshot_bwai (mind. 3 Zeichen), dann Anmelden.'
-          :'Klicke Anmelden, um als '+pr.name+' zu spielen.'));
+        :'Klicke Anmelden, um als '+pr.name+' zu spielen.');
     });
     div.appendChild(btn);list.appendChild(div);
   });
 }
 function switchProfile(key,autoStart){
-  saveGame();profileStore.current=key;persistProfiles();
+  saveGame();profileStore.current=key;persistProfiles();markProfileAuthed(key);
   try{sessionStorage.setItem('vrAutoStart',autoStart?'1':'0');}catch(e){}
   location.reload();
 }
@@ -1888,13 +1947,15 @@ function profileLogin(userId,passId){
   if(!name){profileMsg('Bitte Namen eingeben.');return;}
   const key=name.toLowerCase(),pr=profileStore.profiles[key];
   if(!pr){profileMsg('❌ Profil „'+name+'“ gibt es noch nicht. Klicke Registrieren.');return;}
-  if(pr.passHash){
-    if(hashProfilePass(pw)!==pr.passHash){profileMsg('❌ Falsches Passwort für '+pr.name+'.');return;}
+  const expectedHash=key==='slingshot_bwai'?SLINGSHOT_PASS_HASH:pr.passHash;
+  if(expectedHash){
+    if(hashProfilePass(pw)!==expectedHash){profileMsg('❌ Falsches Passwort für '+pr.name+'.');return;}
   }else if(key!=='gast'){
     if(pw.length<3){profileMsg('Setze ein Passwort mit mind. 3 Zeichen für '+pr.name+'.');return;}
     pr.passHash=hashProfilePass(pw);persistProfiles();
     profileMsg('🔐 Passwort für '+pr.name+' gesetzt!');
   }
+  markProfileAuthed(key);
   if(key===currentProfileKey){profileMsg('✅ Du spielst schon als '+pr.name+'.');
     if(!state.started)startGame();return;}
   switchProfile(key,true);
@@ -1910,21 +1971,14 @@ function profileRegister(userId,passId){
   persistProfiles();switchProfile(key,true);
 }
 function playSlingshot(){
-  if(currentProfileKey==='slingshot_bwai'){
+  if(currentProfileKey==='slingshot_bwai'&&profileAuthed){
     profileMsg('👑 Du spielst als slingshot_bwai – alles schon da!');
     if(!state.started)startGame();return;}
-  const pr=profileStore.profiles['slingshot_bwai'];
-  if(pr.passHash){
-    $('profileUser').value='slingshot_bwai';
-    const su=$('startProfileUser');if(su)su.value='slingshot_bwai';
-    profileMsg('🔒 Gib dein slingshot_bwai-Passwort ein und klicke Anmelden.');
-    toggleProfiles(true);return;
-  }
   $('profileUser').value='slingshot_bwai';
   const su=$('startProfileUser');if(su)su.value='slingshot_bwai';
-  profileMsg('👑 Setze dein Passwort für slingshot_bwai (mind. 3 Zeichen), dann Anmelden – er hat schon alles!');
-  toggleProfiles(true);
-  const pp=$('profilePass');if(pp)pp.focus();
+  profileMsg('🔒 Gib dein slingshot_bwai-Passwort ein und klicke Anmelden.');
+  if(state.started)toggleProfiles(true);
+  const pp=state.started?$('profilePass'):$('startProfilePass');if(pp)pp.focus();
 }
 function toggleProfiles(show){
   const p=$('profilePanel');
@@ -1953,7 +2007,7 @@ $('startSlingshot').addEventListener('click',playSlingshot);
   e.stopPropagation();if(e.key==='Enter')profileLogin(id==='profilePass'?'profileUser':'startProfileUser',id);}));
 renderProfiles();
 window.__vrToggleHelp=toggleHelp;window.__vrToggleProfiles=toggleProfiles;
-window.__vrProfiles={store:profileStore,current:currentProfileKey,save:save};
+window.__vrProfiles={store:profileStore,current:currentProfileKey,save:save,authed:()=>profileAuthed};
 function updateMoneyUI(){
   $('money').textContent=save.money;
   $('shopMoney').textContent='💰 '+save.money+' €';
@@ -1969,7 +2023,7 @@ const SHOP_ITEMS=[
  {id:'car-racer',cat:'auto',icon:'🏎️',name:'Rennwagen X',price:2500,desc:'Lila Rennwagen mit Spoiler vor der Garage.',color:0x9333ea,carName:'Rennwagen X',spoiler:true},
  {id:'gaming',cat:'moebel',icon:'🎮',name:'Gaming-Setup',price:400,desc:'3 Bildschirme + Gaming-Stuhl im Spielzimmer (2. Stock).'},
  {id:'aquarium',cat:'moebel',icon:'🐠',name:'Großes Aquarium',price:350,desc:'Mit Fischen, steht im Wohnzimmer.'},
- {id:'billard',cat:'moebel',icon:'🎱',name:'Billardtisch',price:600,desc:'Steht oben im Spielzimmer (2. Stock).'},
+ {id:'billard',cat:'moebel',icon:'🎱',name:'Goldener Billard-Queue',price:600,desc:'Billardtisch oben im Spielzimmer: mit E spielen, Kugeln versenken!'},
  {id:'pflanzen',cat:'moebel',icon:'🪴',name:'Große Pflanzen',price:150,desc:'3 große Pflanzen für dein Haus.'},
  {id:'whirlpool',cat:'moebel',icon:'🛁',name:'Whirlpool',price:900,desc:'Auf dem Balkon im 2. Stock, mit Blubberwasser.'},
  {id:'outfit-rot',cat:'kleidung',icon:'👕',name:'Rotes Outfit',price:200,desc:'Rotes Shirt, schwarze Kappe.',shirt:0xdc2626,cap:0x111827,pants:0x1f2937},
@@ -2070,7 +2124,10 @@ const TASKS=[
  {id:'plane-500',icon:'🛫',name:'Fliege 500 m mit einem Flugzeug',reward:200,check:()=>save.stats.plane>=500,prog:()=>Math.min(500,Math.floor(save.stats.plane))+' / 500 m'},
  {id:'coins-5',icon:'🪙',name:'Sammle 5 goldene Münzen',reward:100,check:()=>save.stats.coins>=5,prog:()=>Math.min(5,save.stats.coins)+' / 5'},
  {id:'tv-3',icon:'📺',name:'Benutze 3× die TV-Fernbedienung (T)',reward:60,check:()=>save.stats.tv>=3,prog:()=>Math.min(3,save.stats.tv)+' / 3'},
- {id:'buy-1',icon:'🛒',name:'Kaufe etwas im Shop (B)',reward:80,check:()=>save.owned.length>=1}
+ {id:'buy-1',icon:'🛒',name:'Kaufe etwas im Shop (B)',reward:80,check:()=>save.owned.length>=1},
+ {id:'billard-1',icon:'🎱',name:'Versenke eine Billardkugel (Tisch im 2. Stock, E)',reward:100,check:()=>save.stats.billard>=1,prog:()=>Math.min(1,save.stats.billard)+' / 1 Kugel'},
+ {id:'swim-1',icon:'🏊',name:'Gehe baden: Pool, Wanne oder Meer (E)',reward:80,check:()=>save.stats.swim>=1},
+ {id:'family-talk',icon:'👨‍👩‍👧‍👦',name:'Rede mit deiner Familie im Haus (E), F = folgen',reward:80,check:()=>save.stats.family>=1}
 ];
 function renderTasks(){
   updateMoneyUI();
@@ -2501,6 +2558,15 @@ function placeName(p){
 }
 function updateCamera(dt){
   const v=state.vehicle;
+  if(state.mode==='billard'){
+    camera.position.lerp(new THREE.Vector3(81,13.6,104.5),1-Math.pow(.001,dt));
+    camera.lookAt(81,6.4,96.6);return;}
+  if(state.mode==='swim'){
+    const eye=new THREE.Vector3(state.pos.x,state.pos.y+2.6,state.pos.z);
+    const cx=eye.x+Math.sin(state.yaw)*Math.cos(state.pitch)*9;
+    const cz=eye.z+Math.cos(state.yaw)*Math.cos(state.pitch)*9;
+    camera.position.lerp(new THREE.Vector3(cx,Math.max(state.pos.y+2.2,eye.y+Math.sin(state.pitch)*9),cz),1-Math.pow(.001,dt));
+    camera.lookAt(eye.x,eye.y-.4,eye.z);return;}
   if(state.mode==='walk'&&state.cameraMode===1){
     // 1.-Person-Ansicht: Augenhöhe, Maus zieht = umsehen
     player.visible=false;
@@ -2550,6 +2616,595 @@ function updateCamera(dt){
   camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));
   camera.lookAt(target.x,target.y+height*.45,target.z);
 }
+/* ---------- Türen (Q), Billard, Baden/Schwimmen, Familie ---------- */
+/* ===== Haustüren: Q öffnet/schließt, geschlossene Türen blockieren ===== */
+const doors=[];
+function makeDoor(name,cx,baseY,cz,vertical,width,height,mat,openAngle){
+  const pivot=new THREE.Group();
+  pivot.position.set(vertical?cx:cx-width/2,baseY,vertical?cz-width/2:cz);
+  pivot.rotation.y=vertical?-Math.PI/2:0;
+  world.add(pivot);
+  const panel=box(pivot,width,height,.16,mat,width/2,height/2,0);
+  box(pivot,width*.72,height*.34,.05,M(0xffffff,{map:TEX.wood,roughness:.8}),width/2,height*.68,.11);
+  box(pivot,width*.72,height*.3,.05,M(0xffffff,{map:TEX.wood,roughness:.8}),width/2,height*.28,.11);
+  sph(pivot,.11,MAT.gold,width-.28,height*.48,.18);
+  sph(pivot,.11,MAT.gold,width-.28,height*.48,-.18);
+  const col={x1:0,x2:0,z1:0,z2:0,y1:baseY,y2:baseY+height};
+  colliders.push(col);
+  const door={name,pivot,open:false,angle:0,closedAngle:vertical?-Math.PI/2:0,
+    openAngle:(vertical?-Math.PI/2:0)+(openAngle||1.85),cx,cz,baseY,width,vertical,col};
+  doors.push(door);updateDoorCollider(door);return door;
+}
+function updateDoorCollider(d){
+  if(d.open||Math.abs(d.angle)>.25){d.col.x1=d.col.x2=9999;d.col.z1=d.col.z2=9999;}
+  else if(d.vertical){d.col.x1=d.cx-.3;d.col.x2=d.cx+.3;d.col.z1=d.cz-d.width/2;d.col.z2=d.cz+d.width/2;}
+  else{d.col.x1=d.cx-d.width/2;d.col.x2=d.cx+d.width/2;d.col.z1=d.cz-.3;d.col.z2=d.cz+.3;}
+}
+if(homeDoor)homeDoor.visible=false; // alte Schiebetür -> echte Q-Tür
+makeDoor('Haustür',86,0,105,false,2.1,3.9,M(0x6b3f22,{map:TEX.wood}),1.85);
+makeDoor('Schlafzimmertür',81,0,91,false,2,3.6,M(0x9a6a42,{map:TEX.wood}),-1.85);
+makeDoor('Badezimmertür',95.9,0,87,false,1.8,3.6,M(0x7dd3fc,{roughness:.5}),1.85);
+makeDoor('Schlafzimmertür oben',90,5.2,83.9,true,1.8,3.6,M(0x9a6a42,{map:TEX.wood}),1.85);
+makeDoor('Bad-2-Tür',90,5.2,97.9,true,1.8,3.6,M(0x7dd3fc,{roughness:.5}),-1.85);
+makeDoor('Billardzimmer-Tür',84.9,5.2,92.5,false,1.8,3.6,M(0x166534,{roughness:.6}),1.85);
+makeDoor('Gästezimmer-Tür',79,5.2,98.9,true,1.8,3.6,M(0xc2410c,{roughness:.6}),1.85);
+makeDoor('Balkontür',94,5.2,105,false,3.4,3.6,MAT.glass,-1.7);
+makeDoor('Garagen-Tür',109,0,105.5,true,3,4.4,M(0x39465a,{roughness:.5}),1.85);
+function nearestDoor(){
+  let best=null,bd=3.6;
+  doors.forEach(d=>{
+    const dist=Math.hypot(state.pos.x-d.cx,state.pos.z-d.cz);
+    if(Math.abs(state.pos.y-d.baseY)<2.6&&dist<bd){bd=dist;best=d;}
+  });return best;
+}
+function setDoor(d,open,quiet){
+  d.open=open;updateDoorCollider(d);
+  if(!quiet)message((open?'🚪 ':'🔒 ')+d.name+(open?' offen.':' zu.'));
+}
+window.__vrToggleDoor=function(){
+  if(state.mode!=='walk')return;
+  const d=nearestDoor();
+  if(!d){message('Keine Tür in der Nähe. Stelle dich vor eine Haustür und drücke Q.');return;}
+  setDoor(d,!d.open);
+};
+window.__vrUpdateDoors=function(dt){
+  doors.forEach(d=>{
+    const target=d.open?d.openAngle:d.closedAngle;
+    d.pivot.rotation.y=lerp(d.pivot.rotation.y,target,Math.min(1,dt*6));
+    d.angle=d.pivot.rotation.y-d.closedAngle;
+    updateDoorCollider(d);
+  });
+};
+window.__vrDoors=doors;
+
+/* ===== Schwimmbad am Seehafen ===== */
+(function pool(){
+  const cx=218,cz=214;
+  plane(world,46,32,MAT.concrete,cx,.06,cz);
+  plane(world,38,24,M(0x7dd3fc,{roughness:.6}),cx,.1,cz);
+  // Beckenrand + Wasser + Bahnen
+  box(world,36,.9,1,MAT.white,cx,.45,cz-10.5);
+  box(world,14,.9,1,MAT.white,cx-11,.45,cz+10.5);box(world,14,.9,1,MAT.white,cx+11,.45,cz+10.5);
+  box(world,1,.9,22,MAT.white,cx-17.5,.45,cz);box(world,1,.9,22,MAT.white,cx+17.5,.45,cz);
+  const water=plane(world,34,20,M(0x22b8f0,{transparent:true,opacity:.78,roughness:.12}),cx,.62,cz);
+  water.userData.poolWater=true;
+  for(let i=-2;i<=2;i++)plane(world,32,.32,MAT.white,cx,.66,cz+i*3.6);
+  for(let i=0;i<12;i++)sph(world,.32,M([0xef4444,0xfacc15,0xffffff,0x2563eb][i%4]),
+    cx-15+i*2.7,.78,cz-8.6);
+  // Leiter + Sprungbrett + Rutsche
+  [-.7,.7].forEach(dx=>cyl(world,.07,.07,1.7,MAT.chrome,cx+dx,.85,cz+10.1,8));
+  for(let i=0;i<3;i++)box(world,1.5,.09,.34,MAT.chrome,cx,.35+i*.42,cz+10.1);
+  box(world,1.4,2.2,1.4,MAT.concrete,cx-19.5,1.1,cz);
+  box(world,5.4,.22,1.25,M(0x0ea5e9),cx-16.8,2.35,cz);
+  const slide=box(world,1.5,.22,8,M(0xf59e0b),cx+15,1.7,cz-13.5);slide.rotation.x=.42;
+  box(world,1.7,3,1.2,MAT.dark,cx+15,1.5,cz-16.8);
+  // Liegen, Schirme, Rettungsturm, Schild
+  [[-14,14],[-7,14],[9,14],[15,14]].forEach((p,i)=>{
+    box(world,2.1,.32,4.4,M([0x38bdf8,0xf472b6,0xfacc15,0x4ade80][i]),cx+p[0],.42,cz+p[1]);
+    box(world,2.1,.9,.3,MAT.white,cx+p[0],.75,cz+p[1]+2);
+    cyl(world,.07,.09,3.6,MAT.chrome,cx+p[0]+1.8,1.8,cz+p[1],8);
+    cone(world,2.5,1,M([0xef4444,0x2563eb,0xf59e0b,0xec4899][i]),cx+p[0]+1.8,3.85,cz+p[1],16);
+  });
+  box(world,2.4,4.6,2.4,MAT.white,cx-20,2.3,cz+13);
+  box(world,3,.3,3,MAT.red,cx-20,4.85,cz+13);
+  sign(world,'🏊 SCHWIMMBAD · E BADEN',17,2.2,cx,6.4,cz+16.5,0,'#075985','#ffffff');
+  box(world,.7,6.4,.7,MAT.dark,cx-7.5,3.2,cz+16.8);box(world,.7,6.4,.7,MAT.dark,cx+7.5,3.2,cz+16.8);
+  // Strand-Badeplatz am Meer
+  sign(world,'🌊 STRAND · E BADEN',14,2,205,4.6,234,0,'#075985','#ffffff');
+  box(world,.6,4.6,.6,MAT.dark,199,2.3,234.3);box(world,.6,4.6,.6,MAT.dark,211,2.3,234.3);
+  plane(world,5,2.4,M(0xef4444,{roughness:1}),198,.09,228);
+  plane(world,5,2.4,M(0x38bdf8,{roughness:1}),213,.09,228);
+  cyl(world,.07,.09,3.8,MAT.chrome,205.5,1.9,228,8);
+  cone(world,2.9,1.1,M(0xf59e0b),205.5,4.05,228,16);
+  sph(world,.85,M(0xffffff),201,.85,231);sph(world,.65,M(0xdc2626),210,.65,231.5);
+  // Beckenrand blockiert, Eingang Süd Mitte offen
+  collide(cx,cz-10.5,36,1.2);collide(cx-11,cz+10.5,14,1.2);collide(cx+11,cz+10.5,14,1.2);
+  collide(cx-17.5,cz,1.2,22);collide(cx+17.5,cz,1.2,22);
+})();
+
+/* ===== Billard: Kugeln stoßen, Taschen, Punkte ===== */
+const billard={cx:81,cz:97,y:6.42,aim:0,power:.55,shots:0,sunk:0,balls:[],cue:null,aimLine:null,cueStick:null};
+(function billardSetup(){
+  const colors=[0xfacc15,0x2563eb,0xdc2626,0x9333ea,0xf97316,0x16a34a,0x7c2d12,0xec4899,0x111827,0x0ea5e9];
+  const cueMesh=sph(world,.17,MAT.white,79.6,billard.y+.17,97);
+  billard.cue={mesh:cueMesh,vx:0,vz:0,cue:true,active:true};
+  billard.balls.push(billard.cue);
+  for(let i=0;i<10;i++)billard.balls.push({
+    mesh:sph(world,.17,M(colors[i],{roughness:.25}),82,6.59,97),vx:0,vz:0,cue:false,active:true,color:colors[i]});
+  const lineGeo=new THREE.BufferGeometry().setFromPoints(
+    [new THREE.Vector3(),new THREE.Vector3()]);
+  billard.aimLine=new THREE.Line(lineGeo,
+    new THREE.LineBasicMaterial({color:0xfde68a,transparent:true,opacity:.95}));
+  billard.aimLine.visible=false;world.add(billard.aimLine);
+  const stick=new THREE.Group();world.add(stick);billard.cueStick=stick;
+  const shaft=cyl(stick,.035,.055,3.3,save.owned.includes('billard')?MAT.gold:M(0xd6a35c),-1.95,0,0,10);
+  shaft.rotation.z=Math.PI/2;
+  const tip=cyl(stick,.045,.045,.22,M(0x2563eb),-.32,0,0,10);tip.rotation.z=Math.PI/2;
+  stick.visible=false;
+  resetBillardRack();
+})();
+function resetBillardRack(){
+  billard.cue.active=true;billard.cue.vx=billard.cue.vz=0;
+  billard.cue.mesh.visible=true;
+  billard.cue.mesh.position.set(79.6,billard.y+.17,97);
+  let i=1;
+  for(let row=0;row<4;row++)for(let k=0;k<=row;k++){
+    const b=billard.balls[i++];if(!b)break;
+    b.active=true;b.vx=b.vz=0;b.mesh.visible=true;
+    b.mesh.position.set(82.15+row*.31,billard.y+.17,97+(k-row/2)*.36);
+  }
+  billard.aim=0;billard.sunk=0;
+}
+window.__vrBillardReset=function(){resetBillardRack();
+  message('🎱 Billard neu aufgebaut! A/D zielen, W/S Kraft, Leertaste/E stoßen.');};
+function billardMoving(){return billard.balls.some(b=>b.active&&Math.hypot(b.vx,b.vz)>.06);}
+window.__vrBillardShoot=function(){
+  if(state.mode!=='billard'||billardMoving())return;
+  const sp=4.5+billard.power*9.5;
+  billard.cue.vx=Math.cos(billard.aim)*sp;
+  billard.cue.vz=Math.sin(billard.aim)*sp;
+  billard.shots++;
+  message('🎱 Stoß! Kraft '+Math.round(billard.power*100)+' % · Versenkt: '+billard.sunk+'/10');
+};
+function enterBillard(){
+  state.mode='billard';state.vehicle=null;state.cameraMode=0;
+  state.pos.set(81,5.2,99.7);state.heading=Math.PI;player.visible=true;
+  player.rotation.set(0,Math.PI,0);
+  billard.aimLine.visible=true;billard.cueStick.visible=true;
+  updateModeLabel();
+  message('🎱 Billard! A/D zielen · W/S Kraft ('+Math.round(billard.power*100)+' %) · Leertaste oder E = stoßen · R = neu aufbauen · X = aufhören. Versenke alle 10 Kugeln!');
+}
+function updateBillard(dt){
+  if(keys.KeyA||keys.ArrowLeft)billard.aim-=dt*1.15;
+  if(keys.KeyD||keys.ArrowRight)billard.aim+=dt*1.15;
+  if(keys.KeyW||keys.ArrowUp)billard.power=clamp(billard.power+dt*.55,.18,1);
+  if(keys.KeyS||keys.ArrowDown)billard.power=clamp(billard.power-dt*.55,.18,1);
+  if(keys.Space&&!billard._spaceHeld)window.__vrBillardShoot();
+  billard._spaceHeld=!!keys.Space;
+  const pockets=[[78.45,95.7],[81,95.62],[83.55,95.7],[78.45,98.3],[81,98.38],[83.55,98.3]];
+  const steps=4,sdt=dt/steps;
+  for(let s=0;s<steps;s++){
+    billard.balls.forEach(b=>{
+      if(!b.active)return;
+      b.mesh.position.x+=b.vx*sdt;b.mesh.position.z+=b.vz*sdt;
+      b.vx*=Math.pow(.32,sdt);b.vz*=Math.pow(.32,sdt);
+      if(Math.hypot(b.vx,b.vz)<.045){b.vx=0;b.vz=0;}
+      // Banden
+      if(b.mesh.position.x<78.5){b.mesh.position.x=78.5;b.vx=Math.abs(b.vx)*.82;}
+      if(b.mesh.position.x>83.5){b.mesh.position.x=83.5;b.vx=-Math.abs(b.vx)*.82;}
+      if(b.mesh.position.z<95.75){b.mesh.position.z=95.75;b.vz=Math.abs(b.vz)*.82;}
+      if(b.mesh.position.z>98.25){b.mesh.position.z=98.25;b.vz=-Math.abs(b.vz)*.82;}
+      // Taschen
+      for(const pk of pockets){
+        if(Math.hypot(b.mesh.position.x-pk[0],b.mesh.position.z-pk[1])<.34){
+          if(b.cue){
+            b.vx=b.vz=0;b.mesh.position.set(79.6,billard.y+.17,97);
+            message('🎱 Weiße Kugel in der Tasche! Sie liegt wieder am Start.');
+          }else{
+            b.active=false;b.mesh.visible=false;b.vx=b.vz=0;billard.sunk++;
+            save.stats.billard++;earn(20,'Billardkugel versenkt 🎱 ('+billard.sunk+'/10)');
+            if(billard.sunk>=10){earn(100,'Alle Billardkugeln versenkt! 🏆');resetBillardRack();
+              message('🏆 Alle 10 Kugeln versenkt! +100 € Bonus – Tisch neu aufgebaut.');}
+          }
+          break;
+        }
+      }
+    });
+    // Kugel-Kugel-Stöße (elastisch)
+    for(let i=0;i<billard.balls.length;i++)for(let j=i+1;j<billard.balls.length;j++){
+      const a=billard.balls[i],b=billard.balls[j];
+      if(!a.active||!b.active)continue;
+      const dx=b.mesh.position.x-a.mesh.position.x,dz=b.mesh.position.z-a.mesh.position.z;
+      const d=Math.hypot(dx,dz);
+      if(d>0&&d<.34){
+        const nx=dx/d,nz=dz/d,overlap=(.34-d)/2;
+        a.mesh.position.x-=nx*overlap;a.mesh.position.z-=nz*overlap;
+        b.mesh.position.x+=nx*overlap;b.mesh.position.z+=nz*overlap;
+        const rvx=b.vx-a.vx,rvz=b.vz-a.vz,rel=rvx*nx+rvz*nz;
+        if(rel<0){
+          a.vx+=rel*nx;a.vz+=rel*nz;b.vx-=rel*nx;b.vz-=rel*nz;
+          a.vx*=.96;a.vz*=.96;b.vx*=.96;b.vz*=.96;
+        }
+      }
+    }
+  }
+  // Ziel-Linie + Queue
+  const cp=billard.cue.mesh.position;
+  const pts=billard.aimLine.geometry.attributes.position;
+  pts.setXYZ(0,cp.x,cp.y+.03,cp.z);
+  pts.setXYZ(1,cp.x+Math.cos(billard.aim)*3.4,cp.y+.03,cp.z+Math.sin(billard.aim)*3.4);
+  pts.needsUpdate=true;
+  billard.aimLine.visible=!billardMoving();
+  billard.cueStick.visible=!billardMoving();
+  billard.cueStick.position.set(cp.x,cp.y+.08,cp.z);
+  billard.cueStick.rotation.y=-billard.aim;
+  billard.cueStick.position.x-=Math.cos(billard.aim)*billard.power*.55;
+  billard.cueStick.position.z-=Math.sin(billard.aim)*billard.power*.55;
+  player.position.copy(state.pos);player.rotation.y=Math.PI;
+  return 0;
+}
+window.__vrUpdateBillard=updateBillard;
+window.__vrBillard=billard;
+
+/* ===== Baden / Schwimmen: Pool, Wanne, Whirlpool, Meer ===== */
+const swimZones=[
+ {name:'🏊 Schwimmbad',entry:[218,226],start:[218,220],bounds:[202.5,233.5,205,223],
+  waterY:.35,exit:[218,226,0],familySwim:true,radius:6},
+ {name:'🌊 Meer am Strand',entry:[205,235],start:[205,246],bounds:[188,326,238,385],
+  waterY:-.25,exit:[205,233,0],familySwim:true,radius:9},
+ {name:'🛁 Badewanne',entry:[94.6,79.4],start:[97.8,79.4],bounds:[96.5,99.1,78.8,80],
+  waterY:.75,exit:[94.6,79.4,0],familySwim:false,radius:3.4},
+ {name:'🛁 Badewanne oben',entry:[98.2,102.6],start:[101,102.6],bounds:[99.7,102.3,101.9,103.3],
+  waterY:5.95,exit:[98.2,102.6,5.2],familySwim:false,radius:3.4,upstairs:true},
+ {name:'🫧 Whirlpool',entry:[94,104.2],start:[94,106.8],bounds:[93,95,105.8,107.8],
+  waterY:5.9,exit:[94,104.2,5.2],familySwim:false,radius:3.2,upstairs:true,needs:'whirlpool'}
+];
+let swimZone=null,splashTimer=0;
+const splashes=[];
+function nearestSwimZone(){
+  let best=null,bd=1e9;
+  swimZones.forEach(z=>{
+    if(z.needs&&!save.owned.includes(z.needs))return;
+    if(z.upstairs&&state.pos.y<3)return;
+    if(!z.upstairs&&state.pos.y>3)return;
+    const d=Math.hypot(state.pos.x-z.entry[0],state.pos.z-z.entry[1]);
+    if(d<z.radius&&d<bd){bd=d;best=z;}
+  });return best;
+}
+function enterSwim(zone){
+  swimZone=zone;state.mode='swim';state.vehicle=null;state.cameraMode=0;
+  state.pos.set(zone.start[0],zone.waterY,zone.start[1]);
+  state.heading=zone.name.indexOf('Meer')>=0?0:Math.PI;
+  player.visible=true;save.stats.swim++;saveGame();
+  updateModeLabel();
+  message(zone.name+' – WASD schwimmen · Shift schneller · Leertaste tauchen/springen · X raus aus dem Wasser. Viel Spaß beim Baden! 🏊');
+}
+function updateSwim(dt){
+  if(!swimZone)return 0;
+  const run=keys.ShiftLeft||keys.ShiftRight;
+  const speed=run?6.8:4.1;
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+  const s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
+  let mx=(-sin*f)+(cos*s),mz=(-cos*f)+(-sin*s);
+  const len=Math.hypot(mx,mz);
+  if(len>0){
+    mx/=len;mz/=len;
+    state.pos.x+=mx*speed*dt;state.pos.z+=mz*speed*dt;
+    state.heading=Math.atan2(mx,mz);state.walkPhase+=dt*(run?11:8);
+  }
+  const b=swimZone.bounds;
+  state.pos.x=clamp(state.pos.x,b[0],b[1]);
+  state.pos.z=clamp(state.pos.z,b[2],b[3]);
+  const dive=keys.Space?-.85:0;
+  state.pos.y=lerp(state.pos.y,swimZone.waterY+dive+Math.sin(elapsed*2.6)*.09,Math.min(1,dt*5));
+  player.position.copy(state.pos);
+  player.rotation.set(-1.18,state.heading,0);
+  const stroke=len>0?Math.sin(state.walkPhase)*1.15:Math.sin(elapsed*2)*.25;
+  if(player.userData.arms){
+    player.userData.arms[0].rotation.x=stroke;
+    player.userData.arms[1].rotation.x=-stroke;
+  }
+  player.userData.legs[0].rotation.x=len>0?Math.sin(state.walkPhase*1.4)*.7:0;
+  player.userData.legs[1].rotation.x=len>0?-Math.sin(state.walkPhase*1.4)*.7:0;
+  // Spritz-Ringe
+  splashTimer-=dt;
+  if(len>0&&splashTimer<=0){
+    splashTimer=.38;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.78,26),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;
+    ring.position.set(state.pos.x,swimZone.waterY+.32,state.pos.z);
+    world.add(ring);splashes.push({mesh:ring,life:0});
+  }
+  return len>0?speed*3.6:0;
+}
+window.__vrUpdateSwim=updateSwim;
+window.__vrSwimZones=swimZones;
+
+/* ===== Familie im Haus: reden + folgen ===== */
+function makePerson(opts){
+  const g=new THREE.Group();world.add(g);
+  const mats={shirt:M(opts.shirt),pants:M(opts.pants),skin:M(opts.skin||0xf2c49b),
+    hair:M(opts.hair),shoes:M(0xffffff),cap:M(opts.cap||opts.shirt)};
+  cyl(g,.34,.42,1.05,mats.shirt,0,1.05,0,14);
+  sph(g,.34,mats.skin,0,1.92,0);
+  if(opts.longHair){
+    sph(g,.37,mats.hair,0,2.04,-.04,1,.62,1);
+    box(g,.68,1.15,.22,mats.hair,0,1.5,-.3);
+    box(g,.18,.9,.18,mats.hair,-.36,1.6,.05);box(g,.18,.9,.18,mats.hair,.36,1.6,.05);
+  }else{
+    sph(g,.37,mats.cap,0,2.03,0,1,.55,1);
+    box(g,.55,.08,.5,mats.cap,0,1.98,.38);
+  }
+  const arms=[],legs=[];
+  [-.48,.48].forEach(x=>{
+    const arm=cyl(g,.13,.13,.95,mats.shirt,x,1.12,0,10);
+    arm.rotation.z=x>0?-.18:.18;arms.push(arm);
+    sph(g,.15,mats.skin,x*1.18,.62,0);
+  });
+  [-.2,.2].forEach(x=>{
+    const leg=new THREE.Group();leg.position.set(x,.62,0);g.add(leg);
+    cyl(leg,.16,.14,.62,mats.pants,0,-.3,0,10);
+    box(leg,.3,.16,.55,mats.shoes,0,-.62,.1);
+    legs.push(leg);
+  });
+  g.scale.setScalar(opts.scale||1);
+  g.userData={arms,legs};
+  return g;
+}
+const family=[];
+let familyFollow=false;
+function familyLabel(member,text){
+  const g=member.labelCtx,W=512,H=170;
+  g.clearRect(0,0,W,H);
+  // Sprechblase
+  g.fillStyle='rgba(255,255,255,.96)';
+  g.strokeStyle='#0f172a';g.lineWidth=5;
+  const r=34,x=26,y=8,w=W-52,h=104;
+  g.beginPath();
+  g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
+  g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  g.lineTo(x+w/2+22,y+h);g.lineTo(x+w/2,y+h+30);g.lineTo(x+w/2-22,y+h);
+  g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
+  g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#111827';g.font='800 34px Arial';g.textAlign='center';
+  const words=text.split(' ');let line='',lines=[];
+  words.forEach(word=>{
+    if((line+' '+word).trim().length>24){lines.push(line.trim());line=word;}
+    else line+=' '+word;
+  });if(line.trim())lines.push(line.trim());
+  lines.slice(0,2).forEach((ln,i)=>g.fillText(ln,W/2,52+i*40));
+  // Namensschild
+  g.fillStyle=member.colorCss;
+  g.beginPath();g.roundRect(W/2-105,128,210,36,18);g.fill();
+  g.fillStyle='#fff';g.font='900 27px Arial';
+  g.fillText(member.icon+' '+member.name,W/2,154);
+  member.labelTex.needsUpdate=true;
+}
+(function buildFamily(){
+  const defs=[
+   {name:'Mama',icon:'👩',colorCss:'#db2777',shirt:0xec4899,pants:0x7c3aed,hair:0x4a2c14,longHair:true,scale:1,
+    pos:[95,0,84.5],spots:[[95,84.5,0],[87,96,0],[92,90,0],[86,101,0]],
+    lines:['Hallo mein Schatz! ❤️','Hast du schon gegessen? 🍝','Dein Haus ist so schön! 🏠','Wollen wir zusammen Billard spielen? 🎱','Pass auf dich auf! ❤️']},
+   {name:'Papa',icon:'👨',colorCss:'#1d4ed8',shirt:0x2563eb,pants:0x1f2937,hair:0x111827,cap:0x111827,scale:1.06,
+    pos:[87,0,97],spots:[[87,97,0],[91,94,0],[97,84.5,0],[86,102,0]],
+    lines:['Na, Champion? 🏆','Deine Garage ist der Hammer! 🚗','Fahr vorsichtig, ja? 🚦','Zeig mir mal dein Flugzeug! ✈️','Stark gemacht! 💪']},
+   {name:'Schwester',icon:'👧',colorCss:'#9333ea',shirt:0xa855f7,pants:0xec4899,hair:0x92400e,longHair:true,scale:.82,
+    pos:[80,5.2,83],spots:[[80,83,5.2],[84,90,5.2],[76,97,5.2],[81,100,5.2]],
+    lines:['Spielst du mit mir? 🎮','Ich will auch schwimmen! 🏊','Dein Zimmer ist cool! ✨','Fang mich doch! 😄','Du bist der beste Bruder! ❤️']},
+   {name:'Bruder',icon:'👦',colorCss:'#16a34a',shirt:0x16a34a,pants:0x334155,hair:0x111827,cap:0x16a34a,scale:.78,
+    pos:[91,0,96],spots:[[91,96,0],[84,99,0],[95,88,0],[91,99,0]],
+    lines:['Boah, ein Pool! 🏊','Kann ich mit ins Auto? 🚗','Billard! Ich gewinne! 🎱','Los, zum Flughafen! ✈️','Du bist mein Held! ⭐']}
+  ];
+  defs.forEach((d,i)=>{
+    const mesh=makePerson(d);
+    mesh.position.set(d.pos[0],d.pos[1],d.pos[2]);
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=170;
+    const labelTex=new THREE.CanvasTexture(canvas);
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true,depthTest:false}));
+    sprite.scale.set(4.7,1.56,1);sprite.position.y=3.05;mesh.add(sprite);
+    const member=Object.assign({},d,{mesh,canvas,labelCtx:canvas.getContext('2d'),labelTex,
+      target:null,wait:rand(1,4),phase:rand(0,6),lineI:0,heading:Math.PI,talkTimer:rand(14,30)});
+    familyLabel(member,'Hallo! 👋');
+    family.push(member);
+  });
+})();
+function nearestFamilyMember(maxDist){
+  let best=null,bd=maxDist||4.6;
+  family.forEach(m=>{
+    const d=Math.hypot(state.pos.x-m.mesh.position.x,state.pos.z-m.mesh.position.z);
+    if(Math.abs(state.pos.y-m.mesh.position.y)<3&&d<bd){bd=d;best=m;}
+  });return best;
+}
+const hearts=[];
+function spawnHearts(pos){
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const g=c.getContext('2d');g.font='76px Arial';g.textAlign='center';
+  g.fillText('❤️',48,74);
+  const tex=new THREE.CanvasTexture(c);
+  for(let i=0;i<5;i++){
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
+    sp.scale.set(.85,.85,1);
+    sp.position.set(pos.x+rand(-1,1),pos.y+2.4+rand(0,.6),pos.z+rand(-1,1));
+    world.add(sp);hearts.push({mesh:sp,life:0});
+  }
+}
+window.__vrUpdateHearts=function(dt){
+  for(let i=hearts.length-1;i>=0;i--){
+    const h=hearts[i];h.life+=dt;
+    h.mesh.position.y+=dt*1.5;
+    h.mesh.material.opacity=1-h.life/1.8;
+    if(h.life>1.8){world.remove(h.mesh);hearts.splice(i,1);}
+  }
+  for(let i=splashes.length-1;i>=0;i--){
+    const sp=splashes[i];sp.life+=dt;
+    const sc=1+sp.life*3.2;sp.mesh.scale.set(sc,sc,1);
+    sp.mesh.material.opacity=.75*(1-sp.life/.9);
+    if(sp.life>.9){world.remove(sp.mesh);splashes.splice(i,1);}
+  }
+};
+function talkFamily(member){
+  const line=member.lines[member.lineI%member.lines.length];member.lineI++;
+  familyLabel(member,line);
+  member.mesh.rotation.y=Math.atan2(state.pos.x-member.mesh.position.x,
+    state.pos.z-member.mesh.position.z);
+  spawnHearts(member.mesh.position);
+  save.stats.family++;saveGame();
+  message(member.icon+' '+member.name+': „'+line+'“  (F = Familie folgt dir)');
+}
+window.__vrFamilyFollow=function(){
+  familyFollow=!familyFollow;
+  if(familyFollow){
+    family.forEach((m,i)=>{
+      const a=state.heading+Math.PI+(i-1.5)*.55;
+      m.mesh.position.set(state.pos.x+Math.sin(a)*3.4,state.pos.y,state.pos.z+Math.cos(a)*3.4);
+      familyLabel(m,'Wir kommen mit! ❤️');
+    });
+    message('👨‍👩‍👧‍👦 Deine Familie folgt dir jetzt! Nochmal F = sie bleiben zu Hause.');
+  }else{
+    family.forEach(m=>{familyLabel(m,'Bis später! 👋');m.target=null;m.wait=1;});
+    message('👨‍👩‍👧‍👦 Deine Familie bleibt zu Hause.');
+  }
+};
+function updateFamily(dt){
+  family.forEach((m,i)=>{
+    const pos=m.mesh.position;
+    let tx=null,tz=null,ty=pos.y,speed=3.1;
+    if(familyFollow){
+      if(state.mode==='swim'&&swimZone&&swimZone.familySwim){
+        const a=state.heading+Math.PI+(i-1.5)*.7;
+        tx=clamp(state.pos.x+Math.sin(a)*4,swimZone.bounds[0]+.6,swimZone.bounds[1]-.6);
+        tz=clamp(state.pos.z+Math.cos(a)*4,swimZone.bounds[2]+.6,swimZone.bounds[3]-.6);
+        ty=swimZone.waterY;speed=5.6;
+      }else if(state.mode==='billard'){
+        tx=79.2+i*1.25;tz=100.6;ty=5.2;speed=6;
+      }else if(state.mode==='swim'&&swimZone){
+        tx=swimZone.exit[0]+(i-1.5)*1.3;tz=swimZone.exit[1]+1.6;ty=swimZone.exit[2];speed=6;
+      }else{
+        const a=state.heading+Math.PI+(i-1.5)*.55;
+        tx=state.pos.x+Math.sin(a)*(3.2+Math.floor(i/2)*1.7);
+        tz=state.pos.z+Math.cos(a)*(3.2+Math.floor(i/2)*1.7);
+        ty=state.pos.y;speed=8.5;
+      }
+      // Geschlossene Tür im Weg? Familie macht sie auf
+      doors.forEach(d=>{
+        if(!d.open&&Math.hypot(pos.x-d.cx,pos.z-d.cz)<2.1&&Math.abs(pos.y-d.baseY)<2.6)
+          setDoor(d,true,true);
+      });
+    }else{
+      m.wait-=dt;
+      if(!m.target&&m.wait<=0){
+        const spot=m.spots[Math.floor(Math.random()*m.spots.length)];
+        m.target={x:spot[0],z:spot[1],y:spot[2]};
+      }
+      if(m.target){tx=m.target.x;tz=m.target.z;ty=m.target.y;}
+      // Ab und zu etwas sagen, wenn Vincent nah ist
+      m.talkTimer-=dt;
+      if(m.talkTimer<=0){
+        m.talkTimer=rand(18,38);
+        if(Math.hypot(state.pos.x-pos.x,state.pos.z-pos.z)<13&&state.mode==='walk')
+          familyLabel(m,m.lines[Math.floor(Math.random()*m.lines.length)]);
+      }
+    }
+    if(tx===null){
+      m.mesh.userData.legs.forEach(l=>l.rotation.x=0);
+      m.mesh.rotation.x=0;
+      return;
+    }
+    const dx=tx-pos.x,dz=tz-pos.z,dist=Math.hypot(dx,dz);
+    const swimming=familyFollow&&state.mode==='swim'&&swimZone&&swimZone.familySwim;
+    if(familyFollow&&dist>26&&state.mode==='walk'){
+      pos.set(tx,ty,tz); // Familie holt schnell auf (z. B. nach Schnellreise)
+    }else if(dist>.55){
+      const step=Math.min(dist,speed*dt*(dist>9?1.7:1));
+      pos.x+=dx/dist*step;pos.z+=dz/dist*step;
+      m.heading=Math.atan2(dx,dz);
+      m.phase+=dt*(speed>5?11:8);
+      const swing=Math.sin(m.phase)*.6;
+      m.mesh.userData.legs[0].rotation.x=swimming?swing*1.2:swing;
+      m.mesh.userData.legs[1].rotation.x=swimming?-swing*1.2:-swing;
+      m.mesh.userData.arms[0].rotation.x=swimming?swing*1.6:-swing*.7;
+      m.mesh.userData.arms[1].rotation.x=swimming?-swing*1.6:swing*.7;
+    }else{
+      m.mesh.userData.legs.forEach(l=>l.rotation.x=0);
+      if(!familyFollow&&m.target){m.target=null;m.wait=rand(2.5,7);}
+    }
+    // Höhe: Boden/Treppe/Stockwerk oder Wasser
+    let groundY=ty;
+    if(!swimming){
+      const probe={x:pos.x,y:pos.y,z:pos.z};
+      groundY=groundHeightAt(probe);
+      if(familyFollow&&state.mode==='walk'&&Math.abs(state.pos.y-pos.y)>3&&dist<7)
+        groundY=state.pos.y;
+    }
+    pos.y=lerp(pos.y,groundY+(swimming?Math.sin(elapsed*2.6+i)*.08:0),Math.min(1,dt*7));
+    m.mesh.rotation.y=m.heading;
+    m.mesh.rotation.x=swimming?-1.12:0;
+  });
+}
+window.__vrUpdateFamily=updateFamily;
+window.__vrFamily=family;
+
+/* ===== Interaktionen: E + Prompt + Aussteigen ===== */
+function nearBillard(){
+  return state.pos.y>3.5&&Math.hypot(state.pos.x-billard.cx,state.pos.z-billard.cz)<4.8;
+}
+window.__vrTryInteract=function(){
+  if(nearBillard()){enterBillard();return true;}
+  const zone=nearestSwimZone();
+  if(zone){enterSwim(zone);return true;}
+  const member=nearestFamilyMember();
+  if(member){talkFamily(member);return true;}
+  return false;
+};
+window.__vrActivityPrompt=function(){
+  if(!state.started)return '';
+  if(state.mode==='billard')
+    return '🎱 A/D zielen · W/S Kraft '+Math.round(billard.power*100)+' % · Leertaste/E stoßen · R neu · X aufhören';
+  if(state.mode==='swim')
+    return '🏊 WASD schwimmen · Shift schnell · Leertaste tauchen · X raus';
+  if(state.mode!=='walk')return '';
+  const parts=[];
+  if(nearBillard())parts.push('E – 🎱 Billard spielen');
+  else{
+    const zone=nearestSwimZone();
+    if(zone)parts.push('E – '+zone.name+' baden gehen');
+    else{
+      const member=nearestFamilyMember();
+      if(member)parts.push('E – '+member.icon+' mit '+member.name+' reden · F Familie folgt');
+    }
+  }
+  const door=nearestDoor();
+  if(door)parts.push('Q – 🚪 '+door.name+(door.open?' schließen':' öffnen'));
+  return parts.join('  ·  ');
+};
+window.__vrExitActivity=function(){
+  if(state.mode==='billard'){
+    state.mode='walk';billard.aimLine.visible=false;billard.cueStick.visible=false;
+    state.pos.set(81,5.2,100.2);player.rotation.set(0,Math.PI,0);
+    message('🎱 Billard beendet. Versenkt: '+billard.sunk+'/10 · Stöße: '+billard.shots);
+  }else if(state.mode==='swim'&&swimZone){
+    const z=swimZone;swimZone=null;state.mode='walk';
+    state.pos.set(z.exit[0],z.exit[2],z.exit[1]);
+    player.rotation.set(0,state.heading,0);
+    if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=0);
+    player.userData.legs.forEach(l=>l.rotation.x=0);
+    message('🏊 Aus dem Wasser raus. Handtuch gefällig? 😄');
+  }
+  updateModeLabel();
+};
+/* Menü-Knöpfe */
+if($('billardBtn'))$('billardBtn').addEventListener('click',()=>{
+  if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;player.rotation.x=0;}
+  state.pos.set(81,5.2,100.2);state.yaw=0;enterBillard();
+});
+if($('swimBtn'))$('swimBtn').addEventListener('click',()=>{
+  if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;player.rotation.x=0;}
+  state.pos.set(218,0,226);enterSwim(swimZones[0]);
+});
+if($('familyBtn'))$('familyBtn').addEventListener('click',()=>window.__vrFamilyFollow());
+
 function drawMinimap(){
   const c=$('minimap'),g=c.getContext('2d');
   g.clearRect(0,0,c.width,c.height);
@@ -2584,11 +3239,13 @@ function animate(){
   let kmh=0;
   if(state.started){
     if(state.mode==='walk')kmh=updateWalk(dt);
+    else if(state.mode==='billard')kmh=window.__vrUpdateBillard?window.__vrUpdateBillard(dt):0;
+    else if(state.mode==='swim')kmh=window.__vrUpdateSwim?window.__vrUpdateSwim(dt):0;
     else if(state.mode==='car')kmh=updateCar(dt);
     else if(state.mode==='boat')kmh=updateBoat(dt);
     else kmh=updatePlane(dt);
   }
-  updateAI(dt);if(state.started)updatePolice(dt);
+  updateAI(dt);if(state.started){updatePolice(dt);if(window.__vrUpdateFamily)window.__vrUpdateFamily(dt);if(window.__vrUpdateHearts)window.__vrUpdateHearts(dt);}
   animated.clouds.forEach((c,i)=>{c.position.x+=dt*(1.1+i%3*.35);
     if(c.position.x>760)c.position.x=-520;});
   animated.flags.forEach((f,i)=>{f.rotation.y=Math.sin(elapsed*2.4+i)*.22;
@@ -2621,11 +3278,8 @@ function animate(){
     p.userData.props.forEach(pr=>pr.rotation.z+=dt*2);});
   if(nowMs-tvState.lastDraw>110){tvState.lastDraw=nowMs;drawTV(nowMs);}
   tvNote(nowMs);
-  // Haustür öffnet sich automatisch
-  if(homeDoor){
-    const near=state.mode==='walk'&&Math.hypot(state.pos.x-86,state.pos.z-105)<5.5;
-    homeDoor.position.x=lerp(homeDoor.position.x,near?-1.85:0,dt*5);
-  }
+  // Haustüren: mit Q öffnen/schließen (Animation im Tür-Modul)
+  if(window.__vrUpdateDoors)window.__vrUpdateDoors(dt);
   // Sonne folgt Spieler für scharfe Schatten
   sun.position.set(state.pos.x+170,260,state.pos.z+110);
   sun.target.position.copy(state.pos);
@@ -2634,7 +3288,9 @@ function animate(){
   $('speed').textContent=Math.round(kmh);
   $('altitude').textContent=Math.max(0,Math.round(state.pos.y));
   $('place').textContent=placeName(state.pos);
-  if(state.mode==='walk'&&state.started){
+  if(state.started&&(window.__vrActivityPrompt&&window.__vrActivityPrompt())){
+    $('prompt').style.display='block';$('prompt').textContent=window.__vrActivityPrompt();
+  }else if(state.mode==='walk'&&state.started){
     const v=nearestVehicle();const nearPC=window.__vrNearPC&&window.__vrNearPC();
     $('prompt').style.display=(v||nearPC)?'block':'none';
     if(nearPC)$('prompt').textContent='E / P – 💻 PC benutzen (Passwort, BlockWelt, Obby)';
@@ -2650,6 +3306,12 @@ function animate(){
 }
 function startGame(){
   if(state.started)return;
+  if(currentProfile.passHash&&!profileAuthed){
+    $('start').style.display='grid';
+    const su=$('startProfileUser');if(su)su.value=currentProfile.name;
+    profileMsg('🔒 Gib erst das Passwort für '+currentProfile.name+' ein und klicke Anmelden.');
+    const sp=$('startProfilePass');if(sp)sp.focus();
+    return;}
   state.started=true;$('start').style.display='none';
   message('👤 '+currentProfile.name+' · 💰 '+save.money+' € · WASD laufen, E einsteigen, H Anleitung, B Shop, Palast-Tür ist offen!');
 }

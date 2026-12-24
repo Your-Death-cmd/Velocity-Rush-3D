@@ -64,7 +64,8 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   Kleidung, Look, Aufgaben, PC-Passwort und BlockWelt. Alter Spielstand = „Gast“.
 - **👑 slingshot_bwai** ist das Standard-Profil und hat schon alles:
   99.999 €, alle 15 Shop-Sachen (Autos, Möbel, Outfits, Extras), alle Aufgaben
-  geschafft, Gold-Outfit/Look. Beim ersten Anmelden eigenes Passwort setzen.
+  geschafft, Gold-Outfit/Look. Das Profil hat ein von Vincent gewähltes
+  Passwort (nur als Hash im Code); ohne Anmeldung startet die Welt nicht.
 - **❓ Anleitung (H)**: große Hilfe im Spiel (Start, Laufen, Orte, Fahrzeuge,
   Haus, Geld/Shop, Polizei, Profile) – auch vom Startbildschirm.
 - **🏰 Palast innen begehbar**: große Tür offen, Thronsaal mit Thron, rotem
@@ -81,3 +82,23 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   Sterne steigen bis 5. Entkommen: weit weg + verstecken, Sterne sinken.
   Verhaftet: Polizei nah und du langsam/still → Geldstrafe (100 € pro Stern),
   zurück zum Marktplatz. Eigene Garage-/Shop-Autos sind immer erlaubt.
+
+## Billard, Baden, Familie, Türen (neu)
+- **🎱 Billard spielen**: Tisch im Billardzimmer (2. Stock), mit **E** starten.
+  **A/D** zielen (Ziel-Linie + Queue), **W/S** Kraft, **Leertaste/E** stoßen,
+  **R** neu aufbauen, **X** aufhören. Echte Kugel-Physik mit Banden, Stößen
+  und 6 Taschen; jede versenkte Kugel +20 €, alle 10 +100 € Bonus.
+- **🏊 Baden gehen**: Schwimmbad am Seehafen (Schnellreise 🏊, Becken mit
+  Bahnen, Leiter, Sprungbrett, Rutsche, Liegen), Strand/Meer, Badewannen
+  im Haus und Whirlpool auf dem Balkon. **E** ins Wasser, **WASD** schwimmen,
+  **Shift** schneller, **Leertaste** tauchen, **X** raus. Spritz-Ringe + Schwimm-Pose.
+- **👨‍👩‍👧‍👦 Familie**: Mama, Papa, Schwester und Bruder wohnen im Haus, laufen
+  herum und haben Namensschilder + Sprechblasen. **E** = reden (mit Herzen ❤️),
+  **F** = sie folgen dir überallhin (auch ins Wasser, öffnen Türen), nochmal
+  **F** = sie bleiben zu Hause.
+- **🚪 Türen mit Q**: Alle Haustüren öffnen/schließen (Haustür, Schlafzimmer,
+  Bad, oben Schlafzimmer/Bad 2/Billardzimmer/Gästezimmer, Balkontür,
+  Garagen-Tür). Geschlossene Türen blockieren wirklich.
+- **🏠 2. Stock in Zimmer unterteilt**: Wände + Türen für Spielzimmer,
+  Billardzimmer, Gästezimmer (mit Bett/Schreibtisch), Schlafzimmer, Bad 2
+  und Flur an der Treppe, mit Zimmer-Schildern.
