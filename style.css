@@ -98,3 +98,27 @@
 .hairBtns button{border:0;border-radius:999px;padding:8px 11px;background:#334155;color:#fff;font-weight:850;cursor:pointer}
 .hairBtns button.active{background:#f59e0b;color:#111827}
 @media(max-width:820px){#pcPanel{inset:0;border-radius:0}#pcWindow{left:8px;right:8px;top:118px}.pcIcons{flex-direction:row;width:auto}.pcIcons button{width:76px;font-size:12px}.pcIcons span{font-size:32px}#lookPanel{top:76px;right:10px}}
+
+/* Profile + Anleitung */
+.hudbox.profileHud{background:linear-gradient(135deg,#581c87e6,#7e22cee6);border-color:#e9d5ff88}
+.hudbox.profileHud b{color:#f5d0fe;font-size:14px}
+#profilePanel,#helpPanel{position:fixed;right:16px;top:92px;z-index:25;width:min(450px,calc(100vw - 32px));max-height:calc(100vh - 150px);overflow:auto;background:#0f172af5;border:1px solid #a855f766;border-radius:20px;padding:16px;display:none;backdrop-filter:blur(12px);box-shadow:0 18px 50px #0009}
+#profilePanel.open,#helpPanel.open{display:block}
+#profilePanel h3{color:#fde68a;margin:16px 0 8px}
+#profilePanel input,.startProfile input{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-size:16px}
+.startProfile input{background:#ffffff;color:#111827}
+#profilePanel input::placeholder{color:#cbd5e1}
+.bigProfileBtn{width:100%;margin-top:10px;border:0;border-radius:13px;padding:13px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#111827;font-weight:950;cursor:pointer;font-size:16px}
+#profileMsg,#startProfileMsg{min-height:24px;color:#fef08a;font-weight:850;margin-top:9px;line-height:1.4}
+.profileRow{display:flex;align-items:center;gap:10px;background:#ffffff10;border:1px solid #ffffff1f;border-radius:14px;padding:10px;margin:7px 0}
+.profileRow .info{flex:1}.profileRow small{color:#cbd5e1;display:block}
+.profileRow button{border:0;border-radius:10px;padding:9px 11px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer}
+.profileRow.active{border-color:#fbbf24;background:#f59e0b22}
+.helpText{line-height:1.5;color:#e2e8f0}.helpText h3{color:#fde68a;margin:16px 0 5px}.helpText p{margin:0}
+.startProfile{background:#ffffff14;border:1px solid #ffffff2e;border-radius:18px;padding:14px;margin:16px 0;text-align:left}
+.startBtns{justify-content:center;margin-top:8px}
+.startBtns button{background:#334155}
+.startBtns button:hover{background:#475569}
+@media(max-width:820px){#profilePanel,#helpPanel{top:76px;right:10px;max-height:calc(100vh - 190px)}.hudbox.profileHud{display:none}}
+
+.hudbox.wantedHud{background:linear-gradient(135deg,#7f1d1de6,#991b1be6);border-color:#fca5a588}.hudbox.wantedHud b{color:#fde68a;letter-spacing:.12em}

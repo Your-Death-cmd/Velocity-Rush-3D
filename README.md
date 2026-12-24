@@ -57,3 +57,27 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
 - **🧱 BlockWelt**: eigenes Block-Spiel – Blöcke setzen/abbauen (Klick/Rechtsklick), Figur läuft und springt, Welt wird gespeichert.
 - **🏃 Obby**: 3 Parcours-Level mit Lava, Checkpoints und Ziel-Fahne (+50 € pro Level).
 - **🧑 Look ändern (L)**: Haut, Haarfarbe, Frisur/Kappe, Shirt, Hose, Schuhe – mit Vorschau, Zufalls-Look, gespeichert, sofort an der 3D-Figur und in den PC-Spielen sichtbar.
+
+## Profile, Anleitung, Palast innen, Polizei (neu)
+- **👤 Profile** (Startbildschirm + Menü): Registrieren/Anmelden mit Name + Passwort
+  (nur Hash lokal gespeichert). Jedes Profil hat eigenes Geld, Autos, Möbel,
+  Kleidung, Look, Aufgaben, PC-Passwort und BlockWelt. Alter Spielstand = „Gast“.
+- **👑 slingshot_bwai** ist das Standard-Profil und hat schon alles:
+  99.999 €, alle 15 Shop-Sachen (Autos, Möbel, Outfits, Extras), alle Aufgaben
+  geschafft, Gold-Outfit/Look. Beim ersten Anmelden eigenes Passwort setzen.
+- **❓ Anleitung (H)**: große Hilfe im Spiel (Start, Laufen, Orte, Fahrzeuge,
+  Haus, Geld/Shop, Polizei, Profile) – auch vom Startbildschirm.
+- **🏰 Palast innen begehbar**: große Tür offen, Thronsaal mit Thron, rotem
+  Teppich, Kronleuchtern und Wachen; Bankettsaal mit langer Tafel;
+  Königszimmer mit Baldachin-Bett; Bibliothek (linker Flügel) und
+  Schatzkammer mit Goldhaufen, Truhen und Krone (rechter Flügel).
+  Neue Aufgabe: „Gehe in den Palast rein“ (+150 €).
+- **🏠 2. Stock schöner**: Flur-Läufer, Treppen-Teppich + Bilder, Deckenlampen,
+  Schlafzimmer mit Teppich/Nachttischlampen, Spielzimmer mit Sitzsäcken,
+  Schach-Tisch, Arcade-Automat und Postern, Bad mit Handtüchern,
+  Balkon mit Tisch, Stühlen, Sonnenschirm und Blumenkasten.
+- **🚨 Auto klauen + Polizei (gewaltfrei)**: Fremde/geparkte/Stadt-Autos mit
+  **E klauen** → 2 Sterne ⭐, Polizeiautos mit Blaulicht + Sirene verfolgen dich,
+  Sterne steigen bis 5. Entkommen: weit weg + verstecken, Sterne sinken.
+  Verhaftet: Polizei nah und du langsam/still → Geldstrafe (100 € pro Stern),
+  zurück zum Marktplatz. Eigene Garage-/Shop-Autos sind immer erlaubt.
