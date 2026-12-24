@@ -2,6 +2,10 @@
 /* Velocity Rush 3D – Stadt, Marktplatz, Palast, eigenes Haus, Garage, Flughafen.
    Alles prozedural mit Three.js gebaut, keine echten Marken/Bilder. */
 const $=id=>document.getElementById(id);
+if(typeof THREE==='undefined'){
+  if(window.VR_BOOT&&VR_BOOT.showError)VR_BOOT.showError('Three.js konnte nicht geladen werden.');
+  throw new Error('Three.js fehlt (CDN nicht erreichbar)');
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -1159,10 +1163,15 @@ function animate(){
   drawMinimap();
   renderer.render(scene,camera);
 }
-$('startBtn').addEventListener('click',()=>{
+function startGame(){
+  if(state.started)return;
   state.started=true;$('start').style.display='none';
   message('Marktplatz: Laufe mit WASD. Schnellreise links: Haus, Garage, Flughafen.');
-});
+}
+window.__vrStartGame=startGame;
+$('startBtn').addEventListener('click',startGame);
+if(window.VR_BOOT){VR_BOOT.ready=true;VR_BOOT.error=null;
+  if(VR_BOOT.started)startGame();}
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);

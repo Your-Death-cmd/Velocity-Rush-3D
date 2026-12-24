@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
   fs.readFile(path.join(__dirname,name),(err,data)=>{
     if(err){res.writeHead(404);res.end('Nicht gefunden');return;}
     res.writeHead(200,{'Content-Type':TYPES[path.extname(name)]||'application/octet-stream',
-      'Cache-Control':'public, max-age=300'});
+      'Cache-Control':'no-cache'});
     res.end(data);
   });
 });

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Velocity Rush 3D – Stadt, Haus, Garage & Flughafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus, Luxus-Garage, Autos und Flughafen mit fliegbaren Flugzeugen.">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=20261224b"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -33,6 +33,42 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
 <div id="start"><div class="startcard"><div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
 <p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein Haus mit Möbeln und Decken, eine Luxus-Garage mit Autos<br>und ein Flughafen mit vielen Flugzeugen zum Fliegen.</p>
-<button id="startBtn">▶ Welt betreten</button><small>Alle Autos und Flugzeuge sind frei erfunden – keine echten Marken.</small></div></div>
+<button id="startBtn" type="button">▶ Welt betreten</button>
+<div id="startError" role="alert" style="display:none"></div>
+<small>Alle Autos und Flugzeuge sind frei erfunden – keine echten Marken.</small></div></div>
+<script>
+/* Start-Button SOFORT binden, bevor Three.js/app.js laden.
+   So reagiert der Klick auch, wenn CDN/WebGL/app.js fehlschlägt. */
+(function(){
+  var boot=window.VR_BOOT={started:false,ready:false,error:null};
+  var btn=document.getElementById('startBtn');
+  var overlay=document.getElementById('start');
+  var errBox=document.getElementById('startError');
+  function showError(msg){
+    boot.error=msg;
+    if(errBox){errBox.style.display='block';
+      errBox.textContent='⚠️ '+msg+' Bitte Seite neu laden (Strg+Shift+R).';}
+    if(btn){btn.disabled=false;btn.textContent='↻ Nochmal versuchen';}
+    if(overlay)overlay.style.display='grid';
+  }
+  boot.showError=showError;
+  boot.enter=function(){
+    if(boot.error&&!boot.ready){location.reload();return;}
+    boot.started=true;
+    if(overlay)overlay.style.display='none';
+    if(window.__vrStartGame)window.__vrStartGame();
+    else if(btn)btn.textContent='⏳ Welt lädt …';
+    /* Falls app.js nie bereit wird: Fehler statt totem Button zeigen */
+    setTimeout(function(){
+      if(!boot.ready)showError('Die 3D-Welt konnte nicht laden (Internet/Three.js oder WebGL).');
+    },12000);
+  };
+  if(btn){btn.addEventListener('click',boot.enter);
+    btn.addEventListener('touchend',function(e){e.preventDefault();boot.enter();},{passive:false});}
+  window.addEventListener('error',function(e){
+    if(!boot.ready)showError('Ladefehler: '+((e&&e.message)||'unbekannt'));
+  });
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=20261224b"></script></body></html>
