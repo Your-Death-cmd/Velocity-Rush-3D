@@ -69,6 +69,10 @@ const TEX={
    for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#3b82f6':'#1d4ed8';
      g.fillRect(i*32,j*32,32,32);g.fillStyle='#fbbf24';g.beginPath();
      g.arc(i*32+16,j*32+16,4,0,7);g.fill();}},2,2),
+ sea:tex(256,256,(g,w,h)=>{g.fillStyle='#1479a8';g.fillRect(0,0,w,h);
+   for(let i=0;i<90;i++){g.strokeStyle=i%3?'rgba(186,230,253,.55)':'rgba(255,255,255,.75)';
+     g.lineWidth=rand(1,3);g.beginPath();const y=rand(0,h),x=rand(-30,w);
+     g.moveTo(x,y);g.bezierCurveTo(x+25,y-7,x+55,y+7,x+90,y);g.stroke();}},36,18),
  blanket2:tex(256,256,(g,w,h)=>{for(let i=0;i<10;i++){g.fillStyle=['#dc2626','#f97316','#facc15','#ffffff'][i%4];
      g.fillRect(0,i*26,w,26);}},1,1)
 };
@@ -141,7 +145,7 @@ function gableRoof(parent,w,d,h,mat,x,y,z){
 /* ---------- Welt: Boden, Straßen, Natur ---------- */
 const world=new THREE.Group();scene.add(world);
 plane(world,1400,1400,MAT.grass,120,-.05,0);
-const animated={clouds:[],flags:[],aiCars:[],props:[],fountain:null,windsock:null,traffic:[]};
+const animated={clouds:[],flags:[],aiCars:[],props:[],fountain:null,windsock:null,traffic:[],ships:[],waves:[],gulls:[],crane:null,lighthouseBeam:null,seaTex:null};
 function road(x,z,w,d,ry){
   plane(world,w,d,MAT.asphalt,x,.02,z,ry);
   const horiz=w>d,len=Math.max(w,d);
@@ -158,6 +162,8 @@ function sidewalk(x,z,w,d){plane(world,w,d,MAT.concrete,x,.035,z);}
 [-120,-60,0,60,120].forEach(x=>road(x,0,13,300));
 road(205,60,190,14);              // Stadt -> Flughafen
 road(300,20,14,110);
+road(0,164,14,96);                // Stadt -> Seehafen
+road(0,190,350,13);               // Hafenstraße
 sidewalk(0,0,54,54);
 function tree(x,z,s){
   s=s||1;const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
@@ -180,6 +186,7 @@ for(let i=0;i<70;i++){
   const x=rand(-190,190),z=rand(-190,190);
   if(Math.abs(x%60)<10||Math.abs(z%60)<10)continue;
   if(Math.hypot(x,z)<38)continue;
+  if(z>168||(x>102&&x<162&&z>62&&z<138))continue;
   tree(x,z,rand(.8,1.5));
 }
 for(let x=-150;x<=150;x+=30){lamp(x+8,8);lamp(x-8,-8);lamp(8,x+8);lamp(-8,x-8);}
@@ -249,7 +256,7 @@ for(const bx of[-150,-90,-30,30,90,150])for(const bz of[-150,-90,-30,30,90,150])
   if(Math.abs(bx)<45&&Math.abs(bz)<45)continue;          // Marktplatz
   if(bz===-150&&Math.abs(bx)<=90)continue;               // Palast
   if(bx===90&&bz===90)continue;                          // mein Haus
-  if(bx===-90&&bz===90)continue;                         // Garage
+  if(bx===150&&bz===90)continue;                         // Garage direkt neben Haus
   const tall=Math.random()<.3;
   const h=tall?rand(17,30):rand(7,13);
   const isShop=Math.abs(bx)<=90&&Math.abs(bz)<=90&&Math.random()<.55;
@@ -417,13 +424,16 @@ function makeCar(color,opts){
 }
 function placeCar(car,x,z,heading){car.position.set(x,0,z);car.userData.heading=heading;car.rotation.y=heading;}
 /* ---------- Luxus-Garage ---------- */
-const garagePos=new THREE.Vector3(-90,0,90);
+const garagePos=new THREE.Vector3(132,0,90); // direkt östlich neben dem Haus (x=90), Weg dazwischen
 (function garage(){
   const g=new THREE.Group();g.position.copy(garagePos);world.add(g);
   plane(g,46,38,MAT.marble,0,.07,0);
-  plane(g,13,42,MAT.asphalt,0,.045,38); // Zufahrt zur Straße
+  plane(g,13,25,MAT.asphalt,0,.045,31); // Zufahrt zur Straße (Süden)
   box(g,46,9,1,M(0x2b3442),0,4.5,-19);
-  box(g,1,9,38,M(0x39465a),-23,4.5,0);box(g,1,9,38,M(0x39465a),23,4.5,0);
+  box(g,1,9,33,M(0x39465a),-23,4.5,-2.5);box(g,1,9,2,M(0x39465a),-23,4.5,18);
+  box(g,1,9,38,M(0x39465a),23,4.5,0);
+  box(g,.25,4.6,3.4,MAT.gold,-23.1,6.7,15.5); // Türsturz zum Weg
+  sign(g,'EINGANG',5,1.1,-23.65,5.6,15.5,-Math.PI/2,'#111827','#fbbf24');
   box(g,46,1,39,M(0x1c2534),0,9.3,0);
   box(g,46,2.2,1,M(0x1c2534),0,8,19);
   for(let i=0;i<6;i++){
@@ -439,16 +449,26 @@ const garagePos=new THREE.Vector3(-90,0,90);
   box(g,9,.18,1,MAT.wood,17,.9,-17.8);
   [-20,20].forEach(x=>{cyl(g,.65,.8,1,M(0x8a5a3b),x,.5,-15,14);sph(g,1.15,MAT.leaf,x,2,-15);});
   sign(g,'LUXUS  •  SPORT  •  GT',13,1.7,0,6.4,-18.35,0,'#1e3a5f','#ffffff');
-  collide(-90,71,47,2);collide(-113,90,2,39);collide(-67,90,2,39);
+  collide(132,71,47,2);collide(109,73.5,2,33);collide(109,108,2,2);collide(155,90,2,39);
   const cols=[0xdc2626,0x2563eb,0xf59e0b,0x111827,0x16a34a,0xe5e7eb];
   const names=['Roter Sportwagen','Blauer GT','Goldenes Luxusauto','Schwarze Limousine','Grüner Rennwagen','Weißer SUV'];
   for(let i=0;i<6;i++){
-    const x=-105+(i%3)*15,z=i<3?82:98;
+    const x=garagePos.x-15+(i%3)*15,z=i<3?82:98;
     const ring=new THREE.Mesh(new THREE.RingGeometry(3.1,3.45,40),
       new THREE.MeshBasicMaterial({color:0xfbbf24,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.set(x,.1,z);world.add(ring);
     placeCar(makeCar(cols[i],{name:names[i],spoiler:i===0||i===4,suv:i===5}),x,z,0);
   }
+})();
+/* Weg zwischen Haus (Ostwand x=105) und Garage (Westwand x=109) */
+(function houseGaragePath(){
+  plane(world,4.4,42,MAT.cobble,107,.09,96);
+  for(let z=78;z<=114;z+=4)plane(world,3.2,2.2,MAT.concrete,107,.115,z);
+  sign(world,'HAUS ↔ GARAGE',7,1.15,107,3.6,116.5,0,'#14532d','#ffffff');
+  [-1,1].forEach(side=>{for(let i=0;i<9;i++)
+    sph(world,.3,M([0xef4444,0xf59e0b,0xec4899,0xffffff][i%4]),107+side*1.85,.38,80+i*4);});
+  lamp(105.7,82);lamp(108.3,100);lamp(105.7,113);
+  bench(107,120,Math.PI);
 })();
 // Straßenautos (fahrend + geparkt)
 const aiRoutes=[];
@@ -464,6 +484,194 @@ for(let i=0;i<7;i++){
   placeCar(makeCar([0x334155,0x991b1b,0x1d4ed8,0x365314,0x713f12,0x581c87][i],
     {name:'Geparktes Auto'}),p[0],p[1],p[2]);
 });
+
+/* ---------- TV im Haus: Programme + Fernbedienung ---------- */
+const TV_CHANNELS=[
+ {name:'Schach TV',icon:'♞'},{name:'Fußball Live',icon:'⚽'},
+ {name:'Nachrichten',icon:'🌍'},{name:'Wetter',icon:'☀️'},
+ {name:'Flugzeug TV',icon:'✈️'},{name:'Musik',icon:'🎵'}];
+const tvState={on:true,channel:1,volume:5,muted:false,showUntil:0,lastDraw:0,lastNote:0};
+const tvCanvas=document.createElement('canvas');tvCanvas.width=640;tvCanvas.height=360;
+const tvCtx=tvCanvas.getContext('2d');
+const tvTexture=new THREE.CanvasTexture(tvCanvas);
+tvTexture.encoding=THREE.sRGBEncoding;
+let tvLed=null,tvAudio=null;
+function tvRoundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);
+  g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function drawTV(now){
+  const g=tvCtx,W=640,H=360,t=now/1000,ch=tvState.channel;
+  g.clearRect(0,0,W,H);
+  if(!tvState.on){
+    const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#1e293b');
+    gr.addColorStop(.45,'#020617');gr.addColorStop(1,'#111827');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(255,255,255,.07)';g.beginPath();
+    g.moveTo(70,360);g.lineTo(330,0);g.lineTo(470,0);g.lineTo(210,360);g.fill();
+    g.fillStyle='#ef4444';g.beginPath();g.arc(596,326,7,0,7);g.fill();
+    g.fillStyle='#94a3b8';g.font='700 24px Arial';g.textAlign='center';
+    g.fillText('TV ist aus – Fernbedienung: Power ⏻',W/2,190);
+  }else if(ch===1){ // Schach
+    g.fillStyle='#1c1917';g.fillRect(0,0,W,H);
+    g.fillStyle='#fbbf24';g.font='900 38px Arial';g.textAlign='left';
+    g.fillText('♞ SCHACH TV',28,48);
+    const bx=150,by=70,s=34;
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+      g.fillStyle=(x+y)%2?'#92400e':'#fde68a';g.fillRect(bx+x*s,by+y*s,s,s);}
+    g.font='30px Arial';g.textAlign='center';
+    const pieces=[['♜',0,0],['♞',1,0],['♝',2,0],['♛',3,0],['♚',4,0],['♟',0,1],['♟',1,1],['♟',3,1],
+      ['♙',4,6],['♙',3,6],['♘',5,5],['♗',2,4],['♕',3,7],['♔',4,7]];
+    pieces.forEach((p,i)=>{g.fillStyle=i<8?'#111827':'#ffffff';
+      g.fillText(p[0],bx+p[1]*s+17,by+p[2]*s+27);});
+    const hop=Math.abs(Math.sin(t*2.2))*10;
+    g.fillStyle='#ffffff';g.fillText('♘',bx+6*s+17,by+5*s+27-hop);
+    g.fillStyle='#fff';g.font='800 25px Arial';g.textAlign='left';
+    g.fillText('Matt in 2?',28,150);g.fillText('Weiß am Zug!',28,190);
+    g.fillStyle='#fbbf24';g.fillText('⏱ '+String(5-Math.floor(t)%6)+':'+String(59-Math.floor(t*7)%60).padStart(2,'0'),500,150);
+  }else if(ch===2){ // Fußball
+    g.fillStyle='#15803d';g.fillRect(0,0,W,H);
+    for(let i=0;i<8;i++){g.fillStyle=i%2?'#16a34a':'#15803d';g.fillRect(i*80,0,80,H);}
+    g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(35,45,570,275);
+    g.beginPath();g.moveTo(320,45);g.lineTo(320,320);g.stroke();
+    g.beginPath();g.arc(320,182,58,0,7);g.stroke();
+    g.strokeRect(35,105,85,155);g.strokeRect(520,105,85,155);
+    const bx=320+Math.sin(t*1.7)*225,by=182+Math.sin(t*2.9)*88;
+    for(let i=0;i<10;i++){const px=90+i*52+Math.sin(t*2+i)*18,py=95+(i%3)*82+Math.cos(t*1.6+i)*16;
+      g.fillStyle=i<5?'#dc2626':'#2563eb';g.beginPath();g.arc(px,py,15,0,7);g.fill();
+      g.fillStyle='#fff';g.font='900 15px Arial';g.textAlign='center';g.fillText(i+1,px,py+5);}
+    g.fillStyle='#fff';g.beginPath();g.arc(bx,by,15,0,7);g.fill();
+    g.fillStyle='#111827';g.beginPath();g.arc(bx,by,6,0,7);g.fill();
+    g.fillStyle='rgba(2,6,23,.82)';tvRoundRect(g,190,8,260,42,12);g.fill();
+    g.fillStyle='#fff';g.font='900 27px Arial';g.fillText('ROT 2 : 1 BLAU',320,38);
+  }else if(ch===3){ // Nachrichten
+    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#075985');gr.addColorStop(1,'#0c4a6e');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='#38bdf8';g.beginPath();g.arc(455,150,105,0,7);g.fill();
+    g.fillStyle='#22c55e';[[405,105,58,34],[480,145,72,42],[430,205,52,30]].forEach(a=>{
+      g.beginPath();g.ellipse(a[0],a[1],a[2],a[3],.4,0,7);g.fill();});
+    g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;
+    for(let i=-2;i<3;i++){g.beginPath();g.ellipse(455,150,105,Math.abs(i)*34+12,0,0,7);g.stroke();}
+    g.fillStyle='#fff';g.font='900 43px Arial';g.textAlign='left';
+    g.fillText('NACHRICHTEN',28,62);g.font='800 27px Arial';
+    g.fillText('Neue Schiffe im',28,125);g.fillText('Seehafen angekommen!',28,162);
+    g.fillText('☀️ Sonne über der Stadt',28,222);
+    g.fillStyle='#dc2626';g.fillRect(0,300,W,60);
+    g.fillStyle='#fff';g.font='900 27px Arial';
+    const ticker='+++ SEEHAFEN ERÖFFNET +++ FLUGHAFEN: VIELE FLUGZEUGE +++ PALAST FEST +++ ';
+    const off=(t*95)%640;g.fillText(ticker,640-off,340);g.fillText(ticker,-off,340);
+  }else if(ch===4){ // Wetter
+    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#38bdf8');gr.addColorStop(1,'#bae6fd');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='#facc15';g.beginPath();g.arc(105,92,52,0,7);g.fill();
+    g.strokeStyle='#f59e0b';g.lineWidth=7;
+    for(let i=0;i<8;i++){const a=t*.25+i*Math.PI/4;
+      g.beginPath();g.moveTo(105+Math.cos(a)*66,92+Math.sin(a)*66);
+      g.lineTo(105+Math.cos(a)*88,92+Math.sin(a)*88);g.stroke();}
+    g.fillStyle='#fff';[[330,88],[455,130],[545,72]].forEach((c,i)=>{
+      const x=c[0]+Math.sin(t*.6+i)*18;
+      g.beginPath();g.ellipse(x,c[1],62,30,0,0,7);g.ellipse(x+42,c[1]+8,48,25,0,0,7);g.fill();});
+    g.fillStyle='#166534';g.beginPath();g.moveTo(0,360);g.lineTo(150,245);g.lineTo(300,360);
+    g.lineTo(455,260);g.lineTo(640,360);g.fill();
+    g.fillStyle='#075985';g.font='900 44px Arial';g.textAlign='left';g.fillText('WETTER',28,225);
+    g.font='900 58px Arial';g.fillText('24° ☀️',360,245);
+    g.font='800 26px Arial';g.fillText('Seehafen: leichter Wind 🌊',28,318);
+  }else if(ch===5){ // Flugzeug
+    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0ea5e9');gr.addColorStop(1,'#e0f2fe');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='#fff';
+    for(let i=0;i<7;i++){const x=((i*137-t*55)%760+760)%760-60,y=55+(i%4)*62;
+      g.beginPath();g.ellipse(x,y,58,24,0,0,7);g.ellipse(x+38,y+7,42,20,0,0,7);g.fill();}
+    g.fillStyle='#64748b';g.beginPath();g.moveTo(0,360);g.lineTo(170,275);g.lineTo(330,360);
+    g.lineTo(500,285);g.lineTo(640,360);g.fill();
+    const px=120+((t*85)%430),py=165+Math.sin(t*2)*22;
+    g.font='92px Arial';g.textAlign='center';g.fillText('✈️',px,py);
+    g.fillStyle='#082f49';g.font='900 40px Arial';g.textAlign='left';
+    g.fillText('FLUGZEUG TV',28,52);
+    g.font='800 25px Arial';g.fillText('Start am Flughafen!',28,318);
+  }else{ // Musik
+    const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#581c87');gr.addColorStop(1,'#be185d');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    for(let i=0;i<18;i++){const h=45+Math.abs(Math.sin(t*4+i*.75))*165;
+      g.fillStyle=['#facc15','#38bdf8','#4ade80','#fb7185'][i%4];
+      tvRoundRect(g,28+i*34,315-h,24,h,8);g.fill();}
+    g.fillStyle='#fff';g.font='900 44px Arial';g.textAlign='left';g.fillText('🎵 MUSIK',28,58);
+    g.font='54px Arial';
+    for(let i=0;i<5;i++)g.fillText(i%2?'♪':'♫',120+i*105,135+Math.sin(t*3+i)*24);
+  }
+  if(tvState.on){
+    const info=TV_CHANNELS[ch-1];
+    g.fillStyle='rgba(2,6,23,.72)';tvRoundRect(g,492,14,132,38,12);g.fill();
+    g.fillStyle='#fff';g.font='900 22px Arial';g.textAlign='center';
+    g.fillText(ch+' · '+info.icon,558,40);
+    if(now<tvState.showUntil){
+      g.fillStyle='rgba(2,6,23,.82)';tvRoundRect(g,150,282,340,58,16);g.fill();
+      g.fillStyle='#fff';g.font='900 27px Arial';
+      g.fillText(info.icon+' '+info.name,320,319);
+      g.fillStyle='#334155';tvRoundRect(g,205,326,230,9,5);g.fill();
+      g.fillStyle='#facc15';tvRoundRect(g,205,326,23*(tvState.muted?0:tvState.volume),9,5);g.fill();
+    }
+  }
+  tvTexture.needsUpdate=true;
+  if(tvLed)tvLed.material=tvState.on?MAT.green:MAT.red;
+}
+function tvBeep(freq){
+  try{
+    if(!tvAudio)tvAudio=new (window.AudioContext||window.webkitAudioContext)();
+    if(tvAudio.state==='suspended')tvAudio.resume();
+    const o=tvAudio.createOscillator(),gn=tvAudio.createGain();
+    o.type='sine';o.frequency.value=freq||660;
+    gn.gain.setValueAtTime(.035,tvAudio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(.0001,tvAudio.currentTime+.14);
+    o.connect(gn);gn.connect(tvAudio.destination);o.start();o.stop(tvAudio.currentTime+.15);
+  }catch(e){}
+}
+function tvNote(now){
+  if(!tvState.on||tvState.muted||tvState.volume===0||!tvAudio)return;
+  if(now-tvState.lastNote<520)return;tvState.lastNote=now;
+  const scales=[[262,330,392,523],[330,392,440,392],[220,262,330,262],
+    [392,440,523,440],[262,392,523,659],[523,587,659,784]];
+  const notes=scales[tvState.channel-1];
+  const freq=notes[Math.floor(now/520)%notes.length];
+  try{
+    const o=tvAudio.createOscillator(),gn=tvAudio.createGain();
+    o.type=tvState.channel===6?'triangle':'sine';o.frequency.value=freq;
+    gn.gain.setValueAtTime(tvState.volume/10*.028,tvAudio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(.0001,tvAudio.currentTime+.42);
+    o.connect(gn);gn.connect(tvAudio.destination);o.start();o.stop(tvAudio.currentTime+.45);
+  }catch(e){}
+}
+function updateTVUI(){
+  const d=$('tvDisplay');if(!d)return;
+  const info=TV_CHANNELS[tvState.channel-1];
+  d.innerHTML=tvState.on
+    ?('<b>'+tvState.channel+' · '+info.icon+' '+info.name+'</b><br>Lautstärke '+
+      (tvState.muted?'🔇 stumm':'🔊 '+'▰'.repeat(tvState.volume)+'▱'.repeat(10-tvState.volume)))
+    :'<b>TV aus</b><br>Power drücken ⏻';
+  $('tvPower').classList.toggle('off',!tvState.on);
+  document.querySelectorAll('[data-tv-channel]').forEach(b=>
+    b.classList.toggle('active',tvState.on&&+b.dataset.tvChannel===tvState.channel));
+}
+function tvAction(action,value){
+  tvBeep(action==='power'?440:660);
+  if(action==='power')tvState.on=!tvState.on;
+  else if(!tvState.on){message('TV ist aus. Drücke Power auf der Fernbedienung.');updateTVUI();return;}
+  else if(action==='channel'){tvState.channel=value;tvState.muted=false;}
+  else if(action==='chUp')tvState.channel=tvState.channel%6+1;
+  else if(action==='chDown')tvState.channel=(tvState.channel+4)%6+1;
+  else if(action==='volUp'){tvState.volume=clamp(tvState.volume+1,0,10);tvState.muted=false;}
+  else if(action==='volDown'){tvState.volume=clamp(tvState.volume-1,0,10);tvState.muted=false;}
+  else if(action==='mute')tvState.muted=!tvState.muted;
+  tvState.showUntil=performance.now()+2600;
+  drawTV(performance.now());updateTVUI();
+  const info=TV_CHANNELS[tvState.channel-1];
+  message(tvState.on?('📺 '+tvState.channel+' · '+info.name+' · Lautstärke '+
+    (tvState.muted?'stumm':tvState.volume+'/10')):'📺 TV ausgeschaltet.');
+}
+function toggleRemote(show){
+  const r=$('tvRemote');if(!r)return;
+  const open=show===undefined?!r.classList.contains('open'):show;
+  r.classList.toggle('open',open);
+  if(open){updateTVUI();message('📺 Fernbedienung: Power, Programme 1–6, CH +/−, Lautstärke +/−.');}
+}
 
 /* ---------- Mein Haus (innen eingerichtet) ---------- */
 const homePos=new THREE.Vector3(90,0,90);
@@ -512,7 +720,7 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   box(g,12,.35,5,MAT.wood,0,.18,D/2+2.7);
   [-5,5].forEach(x=>cyl(g,.16,.16,3.6,MAT.white,x,1.8,D/2+4.8,10));
   box(g,12,.22,5.4,M(0x8a4a3c),0,3.75,D/2+2.7);
-  bench(90-4,90+15.5,0);tree(72,108,1.25);tree(108,108,1.1);tree(70,78,1);
+  bench(90-4,90+15.5,0);tree(72,108,1.25);tree(70,78,1);
   for(let i=0;i<14;i++)sph(g,.32,M([0xef4444,0xf59e0b,0xec4899,0xffffff][i%4]),
     rand(-14,14),.45,14.5+rand(-.6,.6));
   const warm=new THREE.PointLight(0xffd9a8,.85,34);warm.position.set(0,4.8,2);g.add(warm);
@@ -536,8 +744,17 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   // TV-Wand + Kamin
   box(g,6.8,.65,1,MAT.wood,1,.55,1.7);
   box(g,5.8,3.2,.18,MAT.black,1,2.75,1.55);
-  const tv=box(g,5.45,2.9,.06,M(0x0ea5e9,{emissive:0x0369a1,emissiveIntensity:.85}),1,2.75,1.67);
-  sign(g,'VELOCITY TV',3.4,.75,1,2.75,1.73,0,'#082f49','#7dd3fc');
+  const tvScreen=new THREE.Mesh(new THREE.PlaneGeometry(5.45,2.9),
+    new THREE.MeshBasicMaterial({map:tvTexture}));
+  tvScreen.position.set(1,2.75,1.66);g.add(tvScreen);
+  tvLed=box(g,.18,.1,.06,MAT.green,3.55,1.28,1.67);
+  drawTV(performance.now());
+  // Fernbedienung auf dem Couchtisch
+  const remote=new THREE.Group();remote.position.set(2.05,.86,5.55);remote.rotation.y=-.42;g.add(remote);
+  box(remote,.42,.09,1.25,MAT.black,0,0,0);
+  cyl(remote,.11,.11,.07,MAT.red,0,.07,-.43,14);
+  for(let r=0;r<4;r++)for(let c=0;c<3;c++)
+    cyl(remote,.065,.065,.06,M([0x334155,0xf59e0b,0x2563eb][c]),-.13+c*.13,.07,-.18+r*.2,10);
   box(g,2.6,2.8,1,MAT.brick,11.8,1.4,8);
   box(g,1.5,1.25,.25,MAT.black,11.8,.95,8.55);
   cone(g,.48,1.15,M(0xf97316,{emissive:0xea580c,emissiveIntensity:1.4}),11.8,.95,8.72,12);
@@ -618,6 +835,211 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   box(g,.16,2.2,2.4,M(0x38bdf8,{transparent:true,opacity:.45}),8.2,2,-4.2);
   box(g,1.5,.14,.8,M(0xffffff,{map:TEX.blanket2}),10.8,.4,-4.2); // Badematte/Handtuch
   box(g,.12,1.7,1.05,M(0xf59e0b,{roughness:1}),14.55,2.2,-8.5); // Handtuch
+})();
+
+/* ---------- Seehafen: Meer, Berge, Schiffe, Kräne, Leuchtturm ---------- */
+function makeShip(x,z,ry,color,type){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);
+  const hullMat=M(color,{roughness:.45,metalness:.25});
+  if(type==='sail'){
+    box(g,3.4,1.5,11,MAT.white,0,.85,0);
+    const bow=cone(g,1.65,4.2,MAT.white,0,.85,7.2,4);bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;
+    box(g,3.7,.28,11.4,M(0x0ea5e9),0,1.72,0);
+    box(g,2.2,1.1,3.4,MAT.wood,0,2.25,-.6);
+    cyl(g,.09,.12,10.5,MAT.dark,0,6.6,.8,10);
+    const sailGeo=new THREE.BufferGeometry();
+    sailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([
+      0,2.2,1, 0,11.2,1, 0,2.5,-4.4]),3));
+    sailGeo.computeVertexNormals();
+    const sail=new THREE.Mesh(sailGeo,new THREE.MeshStandardMaterial({
+      color:0xffffff,side:THREE.DoubleSide,roughness:.9}));
+    sail.castShadow=true;g.add(sail);
+    const sail2=sail.clone();sail2.scale.set(1,.72,-.72);sail2.position.z=1.4;g.add(sail2);
+    sign(g,'SEGEL',2.6,.8,0,1.05,-5.62,Math.PI,'#075985','#ffffff');
+  }else if(type==='tug'){
+    box(g,6.5,2.8,15,hullMat,0,1.35,0);
+    const bow=cone(g,3.1,5.5,hullMat,0,1.35,9.8,4);bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;
+    box(g,6.9,.45,15.4,MAT.black,0,2.9,0);
+    box(g,4.6,3.4,5.4,MAT.white,0,4.7,-.6);
+    box(g,4.8,1.25,5.6,MAT.window,0,5.7,-.6);
+    cyl(g,.75,.9,4.6,MAT.black,0,7.6,-3.6,16);
+    cyl(g,.82,.82,.7,MAT.red,0,9.55,-3.6,16);
+    for(let i=0;i<5;i++){[-3.45,3.45].forEach(xx=>{
+      const tire=new THREE.Mesh(new THREE.TorusGeometry(.62,.2,10,20),MAT.tire);
+      tire.position.set(xx,1.55,-5+i*2.6);tire.rotation.y=Math.PI/2;g.add(tire);});}
+    sign(g,'SCHLEPPER',4.4,1,0,2.15,-7.62,Math.PI,'#7f1d1d','#ffffff');
+  }else{ // Frachtschiff / Containerschiff
+    box(g,13,5,46,hullMat,0,2.2,0);
+    const bow=cone(g,6.2,13,hullMat,0,2.2,29,4);bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;
+    box(g,13.5,.7,46.5,M(0x334155),0,4.95,0);
+    box(g,13.2,1.1,46.2,MAT.red,0,.35,0);
+    // Brücke hinten
+    box(g,10.5,9,7,MAT.white,0,9.4,-17.5);
+    box(g,10.8,1.8,7.3,MAT.window,0,12.6,-17.5);
+    box(g,11.4,.5,8,M(0x1e3a5f),0,14.15,-17.5);
+    cyl(g,1.25,1.45,6.5,M(0x1d4ed8),0,16.5,-20,18);
+    cyl(g,1.32,1.32,1,MAT.white,0,19.4,-20,18);
+    cyl(g,.12,.16,7,MAT.dark,0,17.5,-14.8,8);
+    sph(g,.42,MAT.warmWindow,0,21.1,-14.8);
+    // Containerstapel
+    const cols=[0xdc2626,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0x0ea5e9];
+    for(let row=0;row<4;row++)for(let col=0;col<2;col++){
+      const levels=2+((row+col)%2);
+      for(let lv=0;lv<levels;lv++){
+        const c=box(g,5.2,2.55,8.6,M(cols[(row*2+col+lv)%6],{roughness:.55}),
+          -3.05+col*6.1,6.55+lv*2.65,-7+row*9.4);
+        for(let rib=-2;rib<=2;rib++)
+          box(g,.14,2.35,.14,MAT.dark,c.position.x+rib*1.05,c.position.y,c.position.z+4.36);
+      }
+    }
+    // Rettungsboot + Ankerwinde + Reling
+    const life=sph(g,1,M(0xf97316),5.9,8.6,-17.5,1,1,2.6);
+    cyl(g,1.1,1.1,4.5,MAT.dark,0,5.9,19.5,14).rotation.z=Math.PI/2;
+    [-6.55,6.55].forEach(xx=>box(g,.16,1,45,MAT.chrome,xx,5.8,0));
+    sign(g,type==='cargo2'?'SEE STERN':'VELOCITY',8.5,1.7,0,3.1,-23.15,Math.PI,'#082f49','#ffffff');
+  }
+  g.userData={baseY:0,phase:rand(0,6.28),amp:type==='sail'?.16:.07};
+  animated.ships.push(g);return g;
+}
+function harborCrane(x,z,ry,color){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);
+  const mat=M(color,{roughness:.45,metalness:.45});
+  [[-7,-5],[7,-5],[-7,5],[7,5]].forEach(p=>{
+    box(g,1.15,27,1.15,mat,p[0],13.5,p[1]);
+    box(g,2.4,1,2.4,MAT.dark,p[0],.5,p[1]);
+  });
+  box(g,16.5,1.5,1.2,mat,0,20,-5);box(g,16.5,1.5,1.2,mat,0,20,5);
+  box(g,1.2,1.5,11.5,mat,-7,20,0);box(g,1.2,1.5,11.5,mat,7,20,0);
+  // Ausleger über das Wasser (+z lokal) + Gegenausleger
+  box(g,1.7,1.7,46,mat,0,28.5,10);
+  box(g,1.3,1.3,18,mat,0,28.5,-13);
+  box(g,6,5,6,M(0x334155),0,25.5,-19); // Gegengewicht/Maschinenhaus
+  const tower=box(g,1.2,11,1.2,mat,0,33,-3);
+  const cableMat=M(0x111827);
+  const stay1=cyl(g,.07,.07,39,cableMat,0,33.5,13,6);stay1.rotation.x=1.18;
+  const stay2=cyl(g,.07,.07,24,cableMat,0,33,-12,6);stay2.rotation.x=-1.05;
+  // Führerhaus
+  box(g,3.6,3,3.6,MAT.white,3.4,25.6,4);
+  box(g,3.8,1.35,3.8,MAT.window,3.4,26.2,4);
+  // Laufkatze + Seil + Container (animiert)
+  const trolley=new THREE.Group();trolley.position.set(0,27.4,18);g.add(trolley);
+  box(trolley,3.2,1.15,3.6,MAT.dark,0,0,0);
+  const cable=box(trolley,.14,13,.14,MAT.black,0,-6.5,0);
+  const hook=box(trolley,5.4,2.6,8.4,M(0xf59e0b,{roughness:.55}),0,-14.4,0);
+  box(trolley,5.7,.35,8.7,MAT.dark,0,-12.95,0);
+  collide(x,z,17,13);
+  return{g,trolley,cable,hook,phase:rand(0,6)};
+}
+(function harbor(){
+  // Meer (Süden) mit animierter Wassertextur
+  animated.seaTex=TEX.sea;
+  const seaMat=M(0xffffff,{map:TEX.sea,roughness:.18,metalness:.08});
+  plane(world,980,390,seaMat,0,.01,428);
+  // Sandstrand links/rechts + Wellenlinien
+  plane(world,190,26,M(0xe7cf9f,{roughness:1}),-255,.02,244,.06);
+  plane(world,190,26,M(0xe7cf9f,{roughness:1}),255,.02,244,-.06);
+  for(let i=0;i<26;i++){
+    const w=plane(world,rand(7,16),.32,M(0xffffff,{transparent:true,opacity:.72}),
+      rand(-330,330),.055,rand(240,430));
+    w.userData={x:w.position.x,phase:rand(0,6)};animated.waves.push(w);
+  }
+  // Berge rund ums Meer + Schnee
+  [[-300,355,125,105],[-175,445,155,135],[-25,500,175,150],[140,455,150,128],
+   [300,360,128,108],[-355,235,105,88],[355,235,105,88]].forEach(m=>{
+    cone(world,m[2],m[3],M(0x5f7f6d,{roughness:1}),m[0],m[3]/2-8,m[1],8);
+    cone(world,m[2]*.34,m[3]*.34,MAT.white,m[0],m[3]-8-m[3]*.17,m[1],8);
+  });
+  // Kai / Hafenbecken
+  plane(world,370,58,MAT.concrete,0,.07,204);
+  plane(world,370,5,M(0x475569),0,.11,230.5);
+  for(let x=-176;x<=176;x+=16){
+    cyl(world,.42,.52,1.15,MAT.dark,x,.58,229.5,12);
+    sph(world,.34,MAT.gold,x,1.25,229.5);
+  }
+  sign(world,'⚓ SEEHAFEN',24,3.4,0,8.6,181.5,0,'#082f49','#7dd3fc');
+  box(world,1,8.6,1,MAT.dark,-11,4.3,181.8);box(world,1,8.6,1,MAT.dark,11,4.3,181.8);
+  // Lagerhäuser + Hafenbüro + Café
+  building(-118,196,42,24,13,0xdbeafe,0,{flat:true,shop:'HAFEN LAGER',shopColor:0x2563eb});
+  building(118,196,42,24,13,0xfde68a,0,{flat:true,shop:'CONTAINER',shopColor:0xf59e0b});
+  building(-58,188,28,18,11,0xffffff,0,{shop:'HAFEN CAFÉ',shopColor:0x16a34a});
+  building(58,188,28,18,12,0xe0e7ff,0,{flat:true,shop:'HAFEN BÜRO',shopColor:0x9333ea});
+  // Containerstapel am Kai
+  const cols=[0xdc2626,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0x0ea5e9,0xec4899];
+  [[-150,218],[-136,218],[-150,206],[136,218],[150,218],[150,206],[-82,220],[82,220]].forEach((p,i)=>{
+    const levels=2+(i%3);
+    for(let lv=0;lv<levels;lv++){
+      box(world,12,2.7,5.4,M(cols[(i+lv)%7],{roughness:.55}),p[0],1.45+lv*2.8,p[1]);
+      for(let rib=-5;rib<=5;rib+=2)
+        box(world,.18,2.45,.18,MAT.dark,p[0]+rib,1.45+lv*2.8,p[1]+2.78);
+    }
+    collide(p[0],p[1],12.5,6);
+  });
+  // Kräne (Ausleger über Schiffe)
+  animated.crane=harborCrane(-38,219,0,0xf59e0b);
+  harborCrane(42,219,0,0x2563eb);
+  // Schiffe am Kai + Segelboote + Schlepper
+  makeShip(-38,262,Math.PI/2,0x1e40af,'cargo');
+  makeShip(48,264,Math.PI/2,0x991b1b,'cargo2');
+  makeShip(-112,258,Math.PI/2,0xdc2626,'tug');
+  makeShip(118,256,-Math.PI/2,0xffffff,'sail');
+  makeShip(140,278,-Math.PI/2,0xffffff,'sail');
+  makeShip(-150,292,.5,0xffffff,'sail');
+  makeShip(185,330,-.7,0xffffff,'sail');
+  // Pier in der Mitte + Leuchtturm
+  plane(world,17,62,MAT.concrete,0,.14,261);
+  plane(world,1,62,MAT.yellow,-7.8,.18,261);plane(world,1,62,MAT.yellow,7.8,.18,261);
+  for(let z=238;z<=286;z+=12){lamp(-7,z);lamp(7,z);
+    cyl(world,.38,.48,1.1,MAT.dark,-8,.55,z+5,10);cyl(world,.38,.48,1.1,MAT.dark,8,.55,z+5,10);}
+  bench(-4.5,252,Math.PI/2);bench(4.5,268,-Math.PI/2);
+  sign(world,'PIER · LEUCHTTURM →',13,1.7,0,4.4,236,0,'#075985','#ffffff');
+  box(world,.7,4.4,.7,MAT.dark,-5.8,2.2,236.3);box(world,.7,4.4,.7,MAT.dark,5.8,2.2,236.3);
+  // Felsen + Leuchtturm rot/weiß
+  [[13,286],[18,292],[10,294],[20,284]].forEach(p=>
+    sph(world,rand(2.2,3.6),M(0x64748b,{roughness:1}),p[0],.4,p[1],1,.55,1));
+  const lh=new THREE.Group();lh.position.set(15,0,289);world.add(lh);
+  cyl(lh,3.6,4.3,2,MAT.concrete,0,1,0,24);
+  for(let i=0;i<5;i++)
+    cyl(lh,2.55-i*.18,2.85-i*.18,4.4,i%2?MAT.white:MAT.red,0,4.2+i*4.4,0,24);
+  cyl(lh,3.15,3.15,.55,MAT.dark,0,24.55,0,24);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+    cyl(lh,.07,.07,1.25,MAT.dark,Math.cos(a)*2.95,25.4,Math.sin(a)*2.95,6);}
+  cyl(lh,1.85,1.85,2.7,MAT.warmWindow,0,26.2,0,20);
+  cone(lh,2.65,2.6,M(0x1e3a5f),0,28.8,0,22);
+  sph(lh,.42,MAT.gold,0,30.35,0);
+  box(lh,1.25,2.5,.18,M(0x5b3a24,{map:TEX.wood}),0,3.1,-3.05);
+  sign(lh,'LEUCHTTURM',6.5,1.25,0,7.4,-3.35,Math.PI,'#7f1d1d','#ffffff');
+  const beamGroup=new THREE.Group();beamGroup.position.set(15,26.2,289);world.add(beamGroup);
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(7,72,24,1,true),
+    new THREE.MeshBasicMaterial({color:0xfff3b0,transparent:true,opacity:.24,
+      side:THREE.DoubleSide,depthWrite:false}));
+  beam.rotation.z=Math.PI/2;beam.position.x=36;beamGroup.add(beam);
+  const beamLight=new THREE.PointLight(0xffe9a8,1.15,85);
+  beamLight.position.set(15,26.2,289);world.add(beamLight);
+  animated.lighthouseBeam=beamGroup;
+  collide(15,289,8.5,8.5);
+  // Wasser-Kanten: Kai-Ende sperren, Pier offen lassen
+  collide(-96,233.5,176,2);collide(96,233.5,176,2);
+  collide(-9.2,261,1.6,62);collide(9.2,261,1.6,62);collide(0,293,19,2);
+  // Möwen
+  for(let i=0;i<9;i++){
+    const gull=new THREE.Group();
+    sph(gull,.42,MAT.white,0,0,0,1,.72,1.7);
+    sph(gull,.3,MAT.white,0,.22,.72);
+    cone(gull,.13,.55,M(0xf59e0b),0,.2,1.18,8).rotation.x=Math.PI/2;
+    const wl=box(gull,2.4,.08,.75,MAT.white,-1.25,.18,0);
+    const wr=box(gull,2.4,.08,.75,MAT.white,1.25,.18,0);
+    gull.userData={cx:rand(-130,130),cz:rand(245,330),r:rand(18,55),
+      h:rand(17,34),speed:rand(.18,.34)*(i%2?1:-1),phase:rand(0,6),wl,wr};
+    world.add(gull);animated.gulls.push(gull);
+  }
+  // Palmen / Bäume + Fahnen am Kai
+  [-165,-92,92,165].forEach(x=>tree(x,184,1.15));
+  [-70,-24,24,70].forEach((x,i)=>{
+    cyl(world,.09,.13,8.5,MAT.dark,x,4.25,184,8);
+    const flag=box(world,3.2,1.7,.08,M(cols[i%7]),x+1.65,7.55,184);
+    animated.flags.push(flag);
+  });
+  for(let x=-150;x<=150;x+=30)if(Math.abs(x)>18)lamp(x,198);
 })();
 
 /* ---------- Flugzeuge ---------- */
@@ -808,6 +1230,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyE')tryEnter();
   if(e.code==='KeyX')exitVehicle();
   if(e.code==='KeyC')cycleCamera();
+  if(e.code==='KeyT')toggleRemote();
   if(e.code==='KeyG'&&state.mode==='plane'&&state.vehicle){
     const u=state.vehicle.userData;u.gearDown=!u.gearDown;u.gear.visible=u.gearDown;
     message(u.gearDown?'Fahrwerk ausgefahren.':'Fahrwerk eingefahren.');
@@ -890,8 +1313,9 @@ function updateModeLabel(){
 const places={
  market:[0,17,0,'Marktplatz: Brunnen, Stände und Rathaus.'],
  palace:[0,-104,0,'Palast: Säulen, Kuppel und Garten.'],
- home:[90,116,0,'Dein Haus: Gehe durch die Tür – Sofa, Decken, Küche, Bett und Bad sind drin.'],
- garage:[-90,116,0,'Luxus-Garage: Steige mit E in ein Auto ein.'],
+ home:[90,116,0,'Dein Haus: Garage ist direkt daneben. Drinnen TV mit Fernbedienung (T).'],
+ garage:[132,118,0,'Luxus-Garage direkt neben deinem Haus – Weg dazwischen. Steige mit E in ein Auto ein.'],
+ harbor:[0,196,Math.PI,'Seehafen: Schiffe, Kräne, Pier und Leuchtturm am Meer.'],
  airport:[372,168,-Math.PI/4,'Flughafen: Das Startflugzeug steht auf der Bahn. E einsteigen, W Schub, ↑ abheben.'],
  city:[34,34,Math.PI/4,'Stadt: Häuser, Geschäfte, Straßen und Autos.']
 };
@@ -916,6 +1340,18 @@ $('soundBtn').addEventListener('click',()=>{
   }
   if(audio&&audio.state==='suspended')audio.resume();
 });
+/* Fernbedienung-Buttons */
+$('tvBtn').addEventListener('click',()=>toggleRemote());
+$('tvClose').addEventListener('click',()=>toggleRemote(false));
+$('tvPower').addEventListener('click',()=>tvAction('power'));
+$('tvChUp').addEventListener('click',()=>tvAction('chUp'));
+$('tvChDown').addEventListener('click',()=>tvAction('chDown'));
+$('tvVolUp').addEventListener('click',()=>tvAction('volUp'));
+$('tvVolDown').addEventListener('click',()=>tvAction('volDown'));
+$('tvMute').addEventListener('click',()=>tvAction('mute'));
+document.querySelectorAll('[data-tv-channel]').forEach(b=>
+  b.addEventListener('click',()=>tvAction('channel',+b.dataset.tvChannel)));
+updateTVUI();
 function collideMove(pos,radius){
   for(const c of colliders){
     if(pos.x>c.x1-radius&&pos.x<c.x2+radius&&pos.z>c.z1-radius&&pos.z<c.z2+radius){
@@ -926,7 +1362,7 @@ function collideMove(pos,radius){
       else if(m===dzl)pos.z=c.z1-radius;else pos.z=c.z2+radius;
     }
   }
-  pos.x=clamp(pos.x,-260,520);pos.z=clamp(pos.z,-280,280);
+  pos.x=clamp(pos.x,-280,520);pos.z=clamp(pos.z,-280,292);
 }
 
 /* ---------- Bewegung / Physik ---------- */
@@ -1051,7 +1487,8 @@ function updateAI(dt){
 function placeName(p){
   if(p.x>225)return'Flughafen';
   if(Math.hypot(p.x-90,p.z-90)<24)return'Mein Haus';
-  if(Math.hypot(p.x+90,p.z-90)<30)return'Garage';
+  if(Math.hypot(p.x-132,p.z-90)<30)return'Garage neben Haus';
+  if(p.z>172)return'Seehafen';
   if(p.z<-104&&Math.abs(p.x)<82)return'Palast';
   if(Math.hypot(p.x,p.z)<34)return'Marktplatz';
   return'Stadt';
@@ -1096,7 +1533,7 @@ function drawMinimap(){
   const c=$('minimap'),g=c.getContext('2d');
   g.clearRect(0,0,c.width,c.height);
   g.fillStyle='#7fae62';g.fillRect(0,0,c.width,c.height);
-  const sx=x=>(x+190)/690*c.width,sz=z=>(z+240)/480*c.height;
+  const sx=x=>(x+190)/690*c.width,sz=z=>(z+250)/560*c.height;
   g.strokeStyle='#4b5563';g.lineWidth=3;
   [-120,-60,0,60,120].forEach(v=>{
     g.beginPath();g.moveTo(sx(-150),sz(v));g.lineTo(sx(150),sz(v));g.stroke();
@@ -1104,12 +1541,16 @@ function drawMinimap(){
   });
   g.beginPath();g.moveTo(sx(120),sz(60));g.lineTo(sx(330),sz(60));g.stroke();
   g.fillStyle='#9ca3af';g.fillRect(sx(375),sz(-215),sx(405)-sx(375),sz(215)-sz(-215));
+  g.fillStyle='#1479a8';g.fillRect(0,sz(233),c.width,c.height-sz(233));
+  g.fillStyle='#cbd5e1';g.fillRect(sx(-185),sz(176),sx(185)-sx(-185),sz(233)-sz(176));
+  g.fillStyle='#e2e8f0';g.fillRect(sx(-8),sz(233),sx(8)-sx(-8),sz(292)-sz(233));
+  g.fillStyle='#dc2626';g.beginPath();g.arc(sx(15),sz(289),3.5,0,7);g.fill();
   g.fillStyle='#fbbf24';g.beginPath();g.arc(sx(0),sz(0),5,0,7);g.fill();
   g.fillStyle='#a855f7';g.fillRect(sx(-38),sz(-162),sx(38)-sx(-38),7);
   g.fillStyle='#ef4444';g.fillRect(sx(82),sz(82),9,9);
-  g.fillStyle='#2563eb';g.fillRect(sx(-100),sz(82),11,9);
+  g.fillStyle='#2563eb';g.fillRect(sx(112),sz(74),sx(152)-sx(112),sz(106)-sz(74));
   g.fillStyle='#fff';g.font='bold 9px Arial';
-  g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));
+  g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));g.fillText('Seehafen',sx(-34),sz(205));g.fillText('Meer',sx(72),sz(272));
   const p=state.pos;
   g.save();g.translate(sx(p.x),sz(p.z));
   g.rotate(-(state.mode==='walk'?state.heading:state.vehicle?state.vehicle.userData.heading:0));
@@ -1118,7 +1559,7 @@ function drawMinimap(){
 }
 function animate(){
   requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;
+  const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;const nowMs=performance.now();
   let kmh=0;
   if(state.started){
     if(state.mode==='walk')kmh=updateWalk(dt);
@@ -1135,8 +1576,25 @@ function animate(){
     animated.fountain.drops.position.y=Math.sin(elapsed*3)*.12;
   }
   if(animated.windsock)animated.windsock.rotation.y=Math.sin(elapsed*.7)*.5;
+  if(animated.seaTex){animated.seaTex.offset.x=elapsed*.008;animated.seaTex.offset.y=Math.sin(elapsed*.25)*.012;}
+  animated.ships.forEach(sh=>{const u=sh.userData;
+    sh.position.y=u.baseY+Math.sin(elapsed*.85+u.phase)*u.amp;
+    sh.rotation.z=Math.sin(elapsed*.65+u.phase)*.012;});
+  animated.waves.forEach(w=>{w.position.x=w.userData.x+Math.sin(elapsed*.8+w.userData.phase)*3.2;
+    w.material.opacity=.42+Math.abs(Math.sin(elapsed+w.userData.phase))*.35;});
+  if(animated.crane){const c=animated.crane;
+    c.trolley.position.z=17+Math.sin(elapsed*.32+c.phase)*10;
+    const lift=12.5+Math.sin(elapsed*.55+c.phase)*3.4;
+    c.cable.scale.y=lift/13;c.cable.position.y=-lift/2;c.hook.position.y=-lift-1.4;}
+  if(animated.lighthouseBeam)animated.lighthouseBeam.rotation.y=elapsed*.55;
+  animated.gulls.forEach(gull=>{const u=gull.userData,a=elapsed*u.speed+u.phase;
+    gull.position.set(u.cx+Math.cos(a)*u.r,u.h+Math.sin(elapsed*1.7+u.phase)*1.6,u.cz+Math.sin(a)*u.r);
+    gull.rotation.y=-a+(u.speed>0?0:Math.PI);
+    const flap=Math.sin(elapsed*9+u.phase)*.55;u.wl.rotation.z=flap;u.wr.rotation.z=-flap;});
   planes.forEach(p=>{if(p!==state.vehicle)
     p.userData.props.forEach(pr=>pr.rotation.z+=dt*2);});
+  if(nowMs-tvState.lastDraw>110){tvState.lastDraw=nowMs;drawTV(nowMs);}
+  tvNote(nowMs);
   // Haustür öffnet sich automatisch
   if(homeDoor){
     const near=state.mode==='walk'&&Math.hypot(state.pos.x-90,state.pos.z-102)<5;
@@ -1166,7 +1624,7 @@ function animate(){
 function startGame(){
   if(state.started)return;
   state.started=true;$('start').style.display='none';
-  message('Marktplatz: Laufe mit WASD. Schnellreise links: Haus, Garage, Flughafen.');
+  message('Marktplatz: Schnellreise links: Haus + Garage daneben, Flughafen, Seehafen. TV-Fernbedienung mit T.');
 }
 window.__vrStartGame=startGame;
 $('startBtn').addEventListener('click',startGame);

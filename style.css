@@ -24,3 +24,17 @@
 @media(max-width:820px){#panel{display:none;top:76px;width:min(320px,calc(100vw - 32px))}#panel.open{display:block}#panelToggle{display:block;bottom:142px}.logo{font-size:16px;padding:8px 10px}.hudbox{min-width:64px;padding:6px 8px}.hudbox b{font-size:13px}#minimap{width:104px;height:80px}#message{bottom:14px;font-size:13px;border-radius:16px}#touch{display:flex}.startcard{padding:24px 18px}}#startBtn{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
 #startBtn:active{transform:scale(.97)}
 #startError{margin-top:16px;background:#7f1d1d;color:#fff;border:1px solid #fca5a5;border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.45}
+
+#tvRemote{position:fixed;right:16px;bottom:92px;width:218px;z-index:9;background:linear-gradient(160deg,#1f2937f2,#020617f5);border:1px solid #ffffff38;border-radius:24px;padding:14px;box-shadow:0 22px 55px #000a;display:none}
+#tvRemote.open{display:block}
+.remoteHead{display:flex;justify-content:space-between;align-items:center;font-weight:900;margin-bottom:10px}
+.remoteHead button{border:0;background:#334155;color:#fff;border-radius:50%;width:30px;height:30px;cursor:pointer}
+#tvDisplay{background:#082f49;border:1px solid #38bdf866;border-radius:13px;padding:9px 11px;line-height:1.45;color:#e0f2fe;margin-bottom:10px;min-height:58px}
+#tvRemote button{font-weight:850}
+#tvPower{width:100%;border:0;border-radius:999px;padding:11px;background:#dc2626;color:#fff;cursor:pointer;margin-bottom:9px}
+#tvPower.off{background:#475569}
+.remoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.remoteGrid button{border:0;border-radius:11px;padding:10px 6px;background:#334155;color:#fff;cursor:pointer}
+.remoteGrid button:hover,.remoteGrid button.active{background:#2563eb}
+#tvRemote small{display:block;color:#94a3b8;line-height:1.35;margin-top:10px;text-align:center}
+@media(max-width:820px){#tvRemote{right:10px;bottom:150px;width:196px}}

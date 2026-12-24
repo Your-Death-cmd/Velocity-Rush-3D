@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Velocity Rush 3D – Stadt, Haus, Garage & Flughafen</title>
-<meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus, Luxus-Garage, Autos und Flughafen mit fliegbaren Flugzeugen.">
-<link rel="stylesheet" href="style.css?v=20261224b"></head><body>
+<title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
+<meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
+<link rel="stylesheet" href="style.css?v=20261224c"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -15,24 +15,36 @@
 <div id="message">Willkommen in deiner Stadt! WASD laufen, Maus ziehen zum Umsehen, E = einsteigen.</div>
 <div id="prompt"></div>
 <aside id="panel"><h2>🌆 Deine Welt</h2>
-<p class="hint">Kein Rennen mehr: Erkunde Stadt, Haus, Garage und Flughafen. Steige in Autos und Flugzeuge ein.</p>
+<p class="hint">Kein Rennen mehr: Erkunde Stadt, Haus, Garage neben dem Haus, Flughafen und Seehafen. Steige in Autos und Flugzeuge ein.</p>
 <h3>📍 Schnellreise</h3><div class="btnrow places">
 <button data-place="market">🏛️ Marktplatz</button><button data-place="palace">👑 Palast</button>
 <button data-place="home">🏠 Mein Haus</button><button data-place="garage">🚗 Garage</button>
-<button data-place="airport">✈️ Flughafen</button><button data-place="city">🌆 Stadt</button></div>
+<button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="city">🌆 Stadt</button></div>
 <h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
 <button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
-<button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button></div>
+<button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button><button id="tvBtn">📺 TV-Fernbedienung (T)</button></div>
 <div class="keys"><b>Zu Fuß:</b> WASD · Shift rennen · Leertaste springen<br>
 <b>Auto:</b> W/S Gas/Bremse · A/D lenken · Leertaste Handbremse<br>
 <b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
-<b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br>
+<b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br><b>T</b> TV-Fernbedienung im Haus<br>
 Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
+<div id="tvRemote" aria-label="TV-Fernbedienung">
+<div class="remoteHead"><span>📺 Fernbedienung</span><button id="tvClose" title="Schließen">✕</button></div>
+<div id="tvDisplay"></div>
+<button id="tvPower" class="power">⏻ Power</button>
+<div class="remoteGrid">
+<button id="tvChDown">CH −</button><button id="tvChUp">CH +</button>
+<button id="tvVolDown">🔉 −</button><button id="tvVolUp">🔊 +</button>
+<button id="tvMute">🔇 Stumm</button><button data-tv-channel="1">1 ♞</button>
+<button data-tv-channel="2">2 ⚽</button><button data-tv-channel="3">3 🌍</button>
+<button data-tv-channel="4">4 ☀️</button><button data-tv-channel="5">5 ✈️</button>
+<button data-tv-channel="6">6 🎵</button></div>
+<small>Programme: Schach, Fußball, Nachrichten, Wetter, Flugzeug, Musik</small></div>
 <button id="panelToggle">☰ Menü</button>
 <div id="touch"><div class="tleft"><button id="tLeft">◀</button><button id="tRight">▶</button></div>
 <div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
 <div id="start"><div class="startcard"><div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
-<p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein Haus mit Möbeln und Decken, eine Luxus-Garage mit Autos<br>und ein Flughafen mit vielen Flugzeugen zum Fliegen.</p>
+<p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein Haus mit Möbeln, Decken und TV,<br>Garage direkt daneben mit Autos, ein Flughafen und ein Seehafen mit Schiffen.</p>
 <button id="startBtn" type="button">▶ Welt betreten</button>
 <div id="startError" role="alert" style="display:none"></div>
 <small>Alle Autos und Flugzeuge sind frei erfunden – keine echten Marken.</small></div></div>
@@ -71,4 +83,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261224b"></script></body></html>
+<script src="app.js?v=20261224c"></script></body></html>
