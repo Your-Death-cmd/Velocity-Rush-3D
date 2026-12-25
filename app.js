@@ -248,6 +248,7 @@ function windowsOn(g,w,h,d,floors,cols,frontZ){
 }
 function building(x,z,w,d,h,color,ry,opts){
   opts=opts||{};
+  const BS=opts.scale||1.35;w*=BS;d*=BS;h*=(opts.hScale||1.3); // alle Häuser größer
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;world.add(g);
   const wall=opts.brick?MAT.brick:M(color,{map:TEX.plaster});
   box(g,w,h,d,wall,0,h/2,0);
@@ -292,7 +293,7 @@ for(const bx of[-150,-90,-30,30,90,150])for(const bz of[-150,-90,-30,30,90,150])
     houseColors[Math.floor(rand(0,houseColors.length))],bz>0?Math.PI:0,
     {flat:tall,brick:Math.random()<.25,shop:isShop?shops[shopI++%shops.length]:null,
      shopColor:[0xdc2626,0x2563eb,0x16a34a,0xf59e0b][shopI%4]});
-  tree(bx+13,bz+12,rand(.8,1.2));
+  tree(bx+19,bz+17,rand(.9,1.6));
 }
 
 /* ---------- Marktplatz ---------- */
@@ -331,13 +332,13 @@ for(const bx of[-150,-90,-30,30,90,150])for(const bz of[-150,-90,-30,30,90,150])
   }
   // Rathaus mit Uhrturm (Nordseite Platz)
   const rh=building(0,-42,34,16,15,0xf0dfc2,0,{brick:false,roofH:6});
-  const tower=new THREE.Group();tower.position.set(0,0,-42);world.add(tower);
+  const tower=new THREE.Group();tower.position.set(0,0,-33.5);world.add(tower);
   box(tower,6,27,6,MAT.brick,0,13.5,4);
   cone(tower,5,7,M(0x31556e),0,30.5,4,4).rotation.y=Math.PI/4;
   const clock=cyl(tower,2.05,2.05,.25,MAT.white,0,22.5,7.15,32);clock.rotation.x=Math.PI/2;
   box(tower,.18,1.55,.12,MAT.black,0,23,7.32);
   const hand=box(tower,1.25,.16,.12,MAT.black,.5,22.5,7.32);hand.rotation.z=-.7;
-  sign(rh,'RATHAUS',10,1.6,0,10.5,8.18,0,'#12355b','#ffffff');
+  sign(rh,'RATHAUS',12,1.8,0,12,10.95,0,'#12355b','#ffffff');
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;bench(Math.cos(a)*13.5,Math.sin(a)*13.5,-a-Math.PI/2);lamp(Math.cos(a)*24,Math.sin(a)*24);}
   // Fahnen
   for(let i=-1;i<=1;i++){
@@ -961,7 +962,10 @@ function cushion(parent,w,h,d,color,x,y,z,ry){
   collide(94,108.6,7.6,1,5,6.4);collide(90.3,106.8,1,3.8,5,6.4);collide(97.7,106.8,1,3.8,5,6.4);
   collide(71.35,87,.5,13,0,6); // Treppengeländer-Seite
   // Dach, Fenster, Tür, Terrasse
-  gableRoof(g,W+2.4,D+2.4,5.2,M(0x7c3f35,{map:TEX.roof}),0,H,0);
+  gableRoof(g,W+3.4,D+3.4,7.2,M(0x7c3f35,{map:TEX.roof}),0,H,0);
+  [-11,0,11].forEach(x=>{box(g,3.2,2.6,2.6,M(0xf6ead6,{map:TEX.plaster}),x,H+2.2,D/2-1.2);
+    box(g,2.1,1.7,.16,MAT.warmWindow,x,H+2.3,D/2+.15);
+    gableRoof(g,3.9,3.2,1.5,M(0x7c3f35,{map:TEX.roof}),x,H+3.5,D/2-1.2);});
   box(g,1,2.4,1,MAT.brick,9,H+3.4,-4);
   box(g,W+.6,.5,D+.6,M(0x8a7a68),0,5.05,0); // Stockwerk-Band außen
   [[-10,3.4,D/2+.28],[10,3.4,D/2+.28],[-W/2-.28,3.4,-5],[-W/2-.28,3.4,6],
@@ -1373,10 +1377,10 @@ function harborCrane(x,z,ry,color){
   sign(world,'⚓ SEEHAFEN',24,3.4,0,8.6,181.5,0,'#082f49','#7dd3fc');
   box(world,1,8.6,1,MAT.dark,-11,4.3,181.8);box(world,1,8.6,1,MAT.dark,11,4.3,181.8);
   // Lagerhäuser + Hafenbüro + Café
-  building(-118,196,42,24,13,0xdbeafe,0,{flat:true,shop:'HAFEN LAGER',shopColor:0x2563eb});
-  building(118,196,42,24,13,0xfde68a,0,{flat:true,shop:'CONTAINER',shopColor:0xf59e0b});
-  building(-58,188,28,18,11,0xffffff,0,{shop:'HAFEN CAFÉ',shopColor:0x16a34a});
-  building(58,188,28,18,12,0xe0e7ff,0,{flat:true,shop:'HAFEN BÜRO',shopColor:0x9333ea});
+  building(-120,193,42,24,15,0xdbeafe,0,{flat:true,scale:1.18,shop:'HAFEN LAGER',shopColor:0x2563eb});
+  building(120,193,42,24,15,0xfde68a,0,{flat:true,scale:1.18,shop:'CONTAINER',shopColor:0xf59e0b});
+  building(-58,187,28,18,13,0xffffff,0,{scale:1.18,shop:'HAFEN CAFÉ',shopColor:0x16a34a});
+  building(58,187,28,18,14,0xe0e7ff,0,{flat:true,scale:1.18,shop:'HAFEN BÜRO',shopColor:0x9333ea});
   // Containerstapel am Kai
   const cols=[0xdc2626,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0x0ea5e9,0xec4899];
   [[-150,218],[-136,218],[-150,206],[136,218],[150,218],[150,206],[-82,220],[82,220]].forEach((p,i)=>{
@@ -1699,10 +1703,12 @@ player.position.copy(state.pos);
 const keys={};
 addEventListener('keydown',e=>{
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+  if(state.timeLocked)return;
   if(window.__vrPcOpen||window.__vrLookOpen){if(e.code==='Escape'&&window.__vrClosePanels)window.__vrClosePanels();return;}
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyE')tryEnter();
+  if(e.code==='Space'&&state.mode==='basketball'&&window.__vrBasketballShoot)window.__vrBasketballShoot();
   if(e.code==='KeyF'&&window.__vrFamilyFollow)window.__vrFamilyFollow();
   if(e.code==='KeyQ'&&window.__vrToggleDoor)window.__vrToggleDoor();
   if(e.code==='KeyR'&&state.mode==='billard'&&window.__vrBillardReset)window.__vrBillardReset();
@@ -1759,6 +1765,7 @@ function nearestVehicle(){
 }
 function tryEnter(){
   if(state.mode==='billard'){if(window.__vrBillardShoot)window.__vrBillardShoot();return;}
+  if(state.mode==='basketball'){if(window.__vrBasketballShoot)window.__vrBasketballShoot();return;}
   if(state.mode!=='walk')return;
   if(window.__vrTryInteract&&window.__vrTryInteract())return;
   if(window.__vrHandcuffed){message('🔒 Mit Handschellen kannst du kein Fahrzeug fahren!');return;}
@@ -1781,6 +1788,7 @@ function tryEnter(){
 }
 function exitVehicle(){
   if(state.mode==='arrest'){message('🚔 Du sitzt mit Handschellen auf der Rückbank. Aussteigen geht nicht! C = Innenansicht.');return;}
+  if(state.mode==='basketball'){if(window.__vrExitBasketball)window.__vrExitBasketball();return;}
   if(state.mode==='billard'||state.mode==='swim'){
     if(window.__vrExitActivity)window.__vrExitActivity();return;}
   if(state.mode==='walk'||!state.vehicle)return;
@@ -1816,7 +1824,7 @@ $('cameraBtn').addEventListener('click',cycleCamera);
 $('enterBtn').addEventListener('click',tryEnter);
 $('exitBtn').addEventListener('click',exitVehicle);
 function updateModeLabel(){
-  $('mode').textContent=state.mode==='arrest'?'🚔 Rückbank':window.__vrPrisoner?'🔒 Gefängnis':state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':state.mode==='billard'?'🎱 Billard':state.mode==='swim'?'🏊 Baden':'Flugzeug';
+  $('mode').textContent=state.mode==='arrest'?'🚔 Rückbank':window.__vrPrisoner?'🔒 Gefängnis':state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':state.mode==='billard'?'🎱 Billard':state.mode==='basketball'?'🏀 Basketball':state.mode==='swim'?'🏊 Baden':'Flugzeug';
 }
 const places={
  market:[0,17,0,'Marktplatz: Brunnen, Stände und Rathaus.'],
@@ -2138,6 +2146,7 @@ const TASKS=[
  {id:'prison-kantine',icon:'🍽️',name:'Iss in der Gefängnis-Kantine (E an den Tischen)',reward:60,check:()=>(save.stats.prisonFood||0)>=1},
  {id:'prison-duschen',icon:'🚿',name:'Dusche im Gefängnis (E bei den Duschen)',reward:60,check:()=>(save.stats.prisonShower||0)>=1},
  {id:'prison-besuch',icon:'👨‍👩‍👧',name:'Sprich im Besuchsraum durchs Glas (E)',reward:80,check:()=>(save.stats.prisonVisit||0)>=1},
+ {id:'prison-basketball',icon:'🏀',name:'Wirf einen Korb beim Basketball im Gefängnis-Hof (E am Platz)',reward:80,check:()=>(save.stats.basketball||0)>=1,prog:()=>Math.min(1,save.stats.basketball||0)+' / 1 Korb'},
  {id:'prison-escape',icon:'🔑',name:'Brich aus dem Gefängnis aus: Wächter-Schlüssel nehmen (E am Gitter) und durchs Tor raus!',reward:250,check:()=>(save.stats.prison||0)>=1}
 ];
 function renderTasks(){
@@ -2607,14 +2616,15 @@ function updateAI(dt){
   }
 }
 function placeName(p){
-  if(p.x>-266&&p.x<-204&&p.z>-84&&p.z<-36){
+  if(p.x>-266&&p.x<-204&&p.z>-84&&p.z<24){
+    if(p.z>=-36)return Math.abs(p.x+235)<17&&p.z>-12&&p.z<14?'Gefängnis Basketball':'Gefängnis Großer Hof';
     if(p.x<-246&&p.z<-46)return'Gefängnis Kantine';
     if(p.x<-246)return'Gefängnis Duschen';
     if(p.x>-220&&p.z>-55)return'Gefängnis Besuch';
     if(p.z<-62)return'Gefängnis Zellenblock';
     return'Gefängnis Hof';
   }
-  if(p.x<-192&&p.z>-92&&p.z<-28)return'Gefängnis';
+  if(p.x<-192&&p.z>-92&&p.z<32)return'Gefängnis';
   if(p.x>225)return'Flughafen';
     if(Math.hypot(p.x-86,p.z-90)<26)return'Mein Haus';
   if(Math.hypot(p.x-132,p.z-90)<30)return'Garage neben Haus';
@@ -3225,12 +3235,13 @@ window.__vrFamily=family;
    Verhaftung: Polizist legt Handschellen an -> Rückbank im Polizeiauto ->
    Fahrt zum Gefängnis -> Zelle 2 (lebenslang). Ausbruch: Wächter-Schlüssel
    am Gitter nehmen (E), Zellentür + Korridortür + Tor aufschließen (E). */
-const PRISON={x1:-266,x2:-204,z1:-84,z2:-36,gateX:-204,gateZ:-60,
+const PRISON={x1:-266,x2:-204,z1:-84,z2:24,gateX:-204,gateZ:-60,
   cell:{x1:-250,x2:-238,z1:-80,z2:-70,doorX:-241,doorZ:-70,bedX:-247.6,bedZ:-77.2},
   corridorDoor:{x:-211,z:-62}};
 const prison={phase:'none',prisoner:false,handcuffs:false,hasKey:false,lying:false,
   cellLocked:true,corridorLocked:true,gateLocked:true,timer:0,car:null,waypoints:[],
-  wpI:0,guardDir:1,guardPause:0,guardHint:false,caughtCooldown:0,sentence:'lebenslang'};
+  wpI:0,guardDir:1,guardPause:0,guardHint:false,caughtCooldown:0,sentence:'lebenslang',
+  escapeLock:0,yardTime:false,eating:0,eatSeat:null};
 window.__vrPrison=prison;window.__vrState=state;
 
 /* --- Handschellen + Schlüssel an der Spielerfigur --- */
@@ -3264,7 +3275,10 @@ function updatePrisonUI(){
   window.__vrPrisoner=prison.prisoner;
   const hud=$('prisonHud');if(!hud)return;
   hud.style.display=prison.prisoner?'block':'none';
-  $('prisonHudText').textContent=prison.hasKey?'🔑 Schlüssel! Raus hier!':'🔒 LEBENSLANG · Zelle 2';
+  const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
+  $('prisonHudText').textContent=prison.hasKey?'🔑 Schlüssel! Raus hier!'
+    :prison.escapeLock>0?'🔒 LEBENSLANG · Ausbruch in '+mm+':'+ss+' · Hofgang: essen + Basketball'
+    :'🔒 LEBENSLANG · Zelle 2 · Schlüssel-Chance!';
 }
 
 /* --- Gefängnis-Gebäude --- */
@@ -3315,7 +3329,10 @@ function setPrisonDoor(d,open,locked){
     }
   }
   wall(-235,-84,62,1.2);            // Nord
-  wall(-235,-36,62,1.2);            // Süd
+  wall(-252,-36,28,1.2);wall(-218,-36,28,1.2); // Süd mit Hof-Tor-Lücke x -238..-232
+  box(world,7.4,1.6,1.4,darkWall,-235,5.4,-36);
+  sign(world,'🏀 GROSSER HOF',10,1.6,-235,4.1,-35.2,0,'#14532d','#ffffff');
+  prisonGateDoor('yard',-235,-36,false,6);
   wall(-266,-60,1.2,48);            // West
   wall(-204,-73.5,1.2,21);          // Ost oben (Tor z -63..-57 frei)
   wall(-204,-46.5,1.2,21);          // Ost unten
@@ -3784,6 +3801,251 @@ prison.real=prisonReal;
 })();
 
 
+/* ===== Gefängnis GRÖSSER: großer Süd-Hof mit Basketball + Ess-Tischen =====
+   Erweiterung südlich der alten Mauer (z -36..24): Gefängnis jetzt mehr als
+   doppelt so tief. Hof-Tor in der alten Südwand (x=-235,z=-36). */
+const BB_COURT={cx:-235,cz:2,x1:-250,x2:-220,z1:-6,z2:10,hoopX:-221.8,hoopZ:2,rimY:3.05};
+const bb={active:false,score:0,opp:0,shots:0,meter:0,dir:1,timer:90,
+  ballState:'idle',ballT:0,ballFrom:null,ballTo:null,willScore:false,players:[],ball:null};
+window.__vrBasketball=bb;
+(function buildPrisonExpansion(){
+  const wallMat=M(0x9aa3ad,{map:TEX.concrete,roughness:.95});
+  const darkWall=M(0x6b7280,{map:TEX.concrete,roughness:.95});
+  const steel=M(0x9fb3c8,{roughness:.25,metalness:.8});
+  plane(world,62,60,MAT.concrete,-235,.05,-6);                 // Boden großer Hof
+  plane(world,58,56,M(0x8f9a8a,{map:TEX.concrete}),-235,.07,-6);
+  function bigWall(x,z,w,d){
+    box(world,w,6.2,d,wallMat,x,3.1,z);collide(x,z,w,d);
+    box(world,w===1.4?w:Math.max(w,1),.5,d===1.4?d:Math.max(d,1),darkWall,x,6.45,z);
+    const n=Math.max(3,Math.floor(Math.max(w,d)/2.4));
+    for(let i=0;i<n;i++){const t=i/(n-1);
+      const coil=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,7,18),steel);
+      coil.position.set(w>d?x-w/2+t*w:x,7.15,w>d?z:z-d/2+t*d);
+      coil.rotation.y=w>d?Math.PI/2:0;coil.castShadow=true;world.add(coil);}
+  }
+  bigWall(-235,24,62,1.4);          // Süd (neu, höher)
+  bigWall(-266,-6,1.4,60);          // West
+  bigWall(-204,-6,1.4,60);          // Ost
+  sign(world,'🔒 GROSSER GEFÄNGNIS-HOF',17,2.4,-235,4.6,23.2,Math.PI,'#1f2937','#fbbf24');
+  sign(world,'🏀 BASKETBALL · E = MITSPIELEN',15,2,-235,4.4,-35.2,0,'#7c2d12','#ffffff');
+  // Wachtürme neue Ecken
+  [[-263,21],[-207,21]].forEach(p=>{
+    cyl(world,.55,.8,9,darkWall,p[0],4.5,p[1],10);
+    box(world,3.8,2.4,3.8,M(0x374151),p[0],9.8,p[1]);
+    box(world,3.4,1,3.4,MAT.glass,p[0],10.2,p[1]);
+    cone(world,3.2,2,M(0x7f1d1d),p[0],12.1,p[1],4);
+    sph(world,.34,MAT.warmWindow,p[0],8.2,p[1]);
+    const g=uniformPerson(0x1e3a5f,0x111827,'TURMWACHE','#1e3a5f');
+    g.position.set(p[0],8.55,p[1]);
+    prisonReal.guards.push({mesh:g,route:null,wp:0,speed:2,pause:0});
+  });
+  /* Basketball-Platz: 30 x 16 m, Linien, 2 Körbe, Tribüne, Flutlicht */
+  plane(world,31,17,M(0xb45309,{roughness:.85}),BB_COURT.cx,.12,BB_COURT.cz);
+  plane(world,30,16,M(0xd97706,{roughness:.8}),BB_COURT.cx,.14,BB_COURT.cz);
+  const lineMat=M(0xffffff);
+  plane(world,30,.35,lineMat,BB_COURT.cx,.17,BB_COURT.z1+.4);
+  plane(world,30,.35,lineMat,BB_COURT.cx,.17,BB_COURT.z2-.4);
+  plane(world,.35,16,lineMat,BB_COURT.x1+.4,.17,BB_COURT.cz);
+  plane(world,.35,16,lineMat,BB_COURT.x2-.4,.17,BB_COURT.cz);
+  plane(world,.35,16,lineMat,BB_COURT.cx,.17,BB_COURT.cz);
+  const circle=new THREE.Mesh(new THREE.RingGeometry(2.6,2.95,36),
+    new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  circle.rotation.x=-Math.PI/2;circle.position.set(BB_COURT.cx,.18,BB_COURT.cz);world.add(circle);
+  [-246.5,-223.5].forEach(x=>{
+    const arc=new THREE.Mesh(new THREE.RingGeometry(4.6,4.95,28,1,0,Math.PI),
+      new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+    arc.rotation.x=-Math.PI/2;arc.rotation.z=x<BB_COURT.cx?-Math.PI/2:Math.PI/2;
+    arc.position.set(x,.18,BB_COURT.cz);world.add(arc);
+    plane(world,5.8,4.9,M(0x2563eb,{roughness:.85}),x,.16,BB_COURT.cz);
+  });
+  function hoop(x,dir){
+    cyl(world,.14,.18,3.9,MAT.dark,x+dir*1.1,1.95,BB_COURT.cz,10);
+    box(world,.16,1.5,2.2,MAT.white,x+dir*.55,3.55,BB_COURT.cz);
+    box(world,.1,.85,1.15,M(0xdc2626),x+dir*.45,3.42,BB_COURT.cz);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.46,.055,8,22),M(0xf97316,{metalness:.5,roughness:.35}));
+    rim.position.set(x,BB_COURT.rimY,BB_COURT.cz);rim.rotation.x=Math.PI/2;world.add(rim);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+      const net=cyl(world,.02,.02,.85,MAT.white,x+Math.cos(a)*.4,BB_COURT.rimY-.45,BB_COURT.cz+Math.sin(a)*.4,5);
+      net.rotation.z=Math.cos(a)*.22;net.rotation.x=-Math.sin(a)*.22;}
+    collide(x+dir*1.1,BB_COURT.cz,.7,.7);
+  }
+  hoop(BB_COURT.hoopX,1);hoop(-248.2,-1);
+  // Tribüne Süd + Flutlicht + Punktestand-Tafel
+  for(let r=0;r<4;r++)box(world,24,.4,1.3,MAT.wood,-235,.35+r*.62,14.6+r*1.15);
+  [[-252,-8],[-218,-8],[-252,12],[-218,12]].forEach(p=>{
+    cyl(world,.13,.17,8.5,MAT.dark,p[0],4.25,p[1],8);
+    box(world,1.9,.8,.35,MAT.warmWindow,p[0],8.7,p[1]);});
+  sign(world,'🏀 INHAFTIERTE vs. DU',13,1.9,-235,5.6,18.6,Math.PI,'#111827','#fbbf24');
+  /* Ess-Tische draußen (E = essen, wie Kantine) */
+  [[-258,-24],[-250,-24],[-220,-24],[-212,-24]].forEach((p,ti)=>{
+    box(world,4.2,.16,1.7,MAT.wood,p[0],1.02,p[1]);collide(p[0],p[1],4.2,1.7);
+    box(world,4,.14,.6,MAT.wood,p[0],.55,p[1]-1.2);box(world,4,.14,.6,MAT.wood,p[0],.55,p[1]+1.2);
+    const umb=cyl(world,.07,.07,2.8,MAT.chrome,p[0],1.9,p[1],8);
+    cone(world,2.5,.8,M(ti%2?0x2563eb:0xdc2626),p[0],3.45,p[1],16);
+    [-1.3,0,1.3].forEach(dx=>{
+      box(world,.9,.07,.65,M(0x94a3b8),p[0]+dx,1.15,p[1]);
+      cyl(world,.26,.21,.12,MAT.white,p[0]+dx,1.26,p[1]-.1,14);
+      sph(world,.21,M(ti%2?0xf59e0b:0x84cc16),p[0]+dx,1.36,p[1]-.1,1,.45,1);});
+  });
+  sign(world,'🍽️ ESSEN IM HOF · E',11,1.7,-235,3.9,-27.5,0,'#14532d','#ffffff');
+  /* Großer neuer Zellenblock West + Werkstatt/Gym Ost (größere Gebäude) */
+  (function bigBlock(cx,cz,label,bg){
+    box(world,15,13,34,M(0xb9c0c9,{map:TEX.concrete}),cx,6.5,cz);
+    box(world,16,.8,35,M(0x334155),cx,13.4,cz);
+    gableRoof(world,16.5,35.5,3.4,M(0x475569),cx,13.8,cz);
+    sign(world,label,12,2,cx+(cx<-235?7.65:-7.65),11.4,cz,cx<-235?Math.PI/2:-Math.PI/2,bg,'#ffffff');
+    for(let f=0;f<4;f++)for(let i=0;i<7;i++){
+      const z=cz-13.5+i*4.5,y=2.2+f*3.1,fx=cx+(cx<-235?7.58:-7.58);
+      box(world,.14,1.9,2.1,f%2?MAT.warmWindow:MAT.window,fx,y,z);
+      for(let b=-1;b<=1;b++)cyl(world,.04,.04,1.9,steel,fx+(cx<-235?.12:-.12),y,z+b*.6,6);
+    }
+    collide(cx,cz,15.6,34.6);
+  })(-258.5,-2,'🏢 ZELLENBLOCK B','#7f1d1d');
+  (function gym(cx,cz){
+    box(world,15,9,30,M(0xd6c7ae,{map:TEX.concrete}),cx,4.5,cz);
+    box(world,16,.7,31,M(0x14532d),cx,9.35,cz);
+    gableRoof(world,16.5,31.5,3,M(0x365314),cx,9.7,cz);
+    sign(world,'🏋️ SPORT & WERKSTATT',13,2,cx-7.65,7.6,cz,-Math.PI/2,'#14532d','#ffffff');
+    for(let i=0;i<6;i++)box(world,.14,2.6,3,MAT.window,cx-7.58,4.6,cz-11+i*4.4);
+    box(world,.2,4.4,5,M(0x5b3a24,{map:TEX.wood}),cx-7.6,2.2,cz);
+    collide(cx,cz,15.6,30.6);
+  })(-211.5,-2);
+  // Laufbahn um den Platz, Bäume, Bänke, Garten
+  plane(world,38,1.6,M(0x991b1b,{roughness:1}),-235,.1,-10.5);
+  plane(world,38,1.6,M(0x991b1b,{roughness:1}),-235,.1,20.8);
+  [[-260,-30],[-210,-30],[-260,20],[-210,20]].forEach(p=>tree(p[0],p[1],1.25));
+  bench(-235,-14,0);bench(-246,18,Math.PI);bench(-224,18,Math.PI);
+  const yardGuard=uniformPerson(0x1e3a5f,0x111827,'HOFWACHE','#1e3a5f');
+  yardGuard.position.set(-235,0,-16);
+  prisonReal.guards.push({mesh:yardGuard,route:[[-248,-16],[-222,-16],[-222,16],[-248,16]],wp:0,speed:2.2,pause:0});
+  /* Basketball-Inhaftierte + Ball */
+  const defs=[['Ben',0xf97316,-240,-2],['Max',0xfb923c,-230,6],['Tom',0xf97316,-228,-3],['Ali',0xfb923c,-242,7]];
+  defs.forEach((d,i)=>{
+    const npc=makePerson({shirt:d[1],pants:d[1],hair:0x111827,cap:d[1],scale:.98});
+    npc.position.set(d[2],0,d[3]);npc.rotation.y=Math.PI/2;
+    sign(npc,d[0],1.8,.5,0,2.75,0,0,'#7c2d12','#ffffff');
+    bb.players.push({mesh:npc,name:d[0],home:[d[2],d[3]],phase:i*1.7,team:i%2});
+  });
+  const ball=new THREE.Group();
+  sph(ball,.42,M(0xf97316,{roughness:.65}),0,0,0);
+  const seam1=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,6,26),MAT.black);ball.add(seam1);
+  const seam2=seam1.clone();seam2.rotation.y=Math.PI/2;ball.add(seam2);
+  const seam3=seam1.clone();seam3.rotation.x=Math.PI/2;ball.add(seam3);
+  ball.position.set(BB_COURT.cx,.42,BB_COURT.cz);world.add(ball);bb.ball=ball;
+  PRISON_SPOTS.basketball={x:BB_COURT.cx,z:BB_COURT.cz,label:'🏀 Basketball'};
+  PRISON_SPOTS.hofEssen={x:-235,z:-24,label:'🍽️ Essen im Hof'};
+})();
+
+/* --- Basketball spielen mit den Inhaftierten --- */
+function bbMessage(){return '🏀 BASKETBALL Du '+bb.score+' : '+bb.opp+' Inhaftierte · Zeit '+Math.ceil(bb.timer)+' s · WASD laufen, E/Leertaste werfen wenn der Balken in der Mitte ist!';}
+window.__vrStartBasketball=function(){
+  if(state.mode!=='walk')return false;
+  state.mode='basketball';bb.active=true;bb.score=0;bb.opp=0;bb.shots=0;bb.timer=90;
+  bb.meter=0;bb.dir=1;bb.ballState='held';
+  state.pos.set(BB_COURT.cx-3,0,BB_COURT.cz);state.heading=Math.PI/2;state.yaw=-Math.PI/2;
+  player.visible=true;player.rotation.set(0,Math.PI/2,0);
+  if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=0);
+  updateModeLabel();message(bbMessage()+' Ben, Max, Tom und Ali spielen mit! X = aufhören.');
+  return true;
+};
+window.__vrBasketballShoot=function(){
+  if(state.mode!=='basketball'||bb.ballState!=='held')return;
+  bb.shots++;
+  const dist=Math.hypot(BB_COURT.hoopX-state.pos.x,BB_COURT.hoopZ-state.pos.z);
+  const quality=1-Math.abs(bb.meter-.5)*2;                 // 1 = Balken genau Mitte
+  const need=clamp(.35+dist/38,.45,.92);                   // weiter weg = genauer zielen
+  bb.willScore=quality>=need;
+  bb.ballState='fly';bb.ballT=0;
+  bb.ballFrom=bb.ball.position.clone();
+  const miss=bb.willScore?0:rand(.7,1.6)*(Math.random()<.5?-1:1);
+  bb.ballTo=new THREE.Vector3(BB_COURT.hoopX+miss*.4,BB_COURT.rimY+.15,BB_COURT.hoopZ+miss);
+  if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=-2.4);
+  message(bb.willScore?'🏀 Guter Wurf …':'🏀 Wurf … '+(quality<.45?'Balken war nicht in der Mitte!':'knapp daneben?'));
+};
+window.__vrExitBasketball=function(){
+  const won=bb.score>bb.opp;
+  state.mode='walk';bb.active=false;bb.ballState='idle';
+  state.pos.set(BB_COURT.cx,0,BB_COURT.z2+2.5);player.rotation.set(0,Math.PI,0);
+  if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=prison.handcuffs?-.85:0);
+  if(won&&bb.score>0){save.money+=100;saveGame();updateMoneyUI();}
+  message('🏀 Basketball vorbei: Du '+bb.score+' : '+bb.opp+' Inhaftierte'+
+    (won&&bb.score>0?' – GEWONNEN! +100 € 🎉':bb.score===bb.opp&&bb.score>0?' – Unentschieden!':' – Die Inhaftierten jubeln. Nochmal mit E!'));
+  updateModeLabel();
+};
+window.__vrUpdateBasketball=function(dt){
+  // Inhaftierte laufen immer auf dem Platz (auch ohne Spiel)
+  bb.players.forEach((p,i)=>{
+    const t=elapsed*.55+p.phase;
+    const tx=bb.active?clamp(state.pos.x+(i-1.5)*4.5,BB_COURT.x1+2,BB_COURT.x2-2)
+                     :BB_COURT.cx+Math.sin(t)*9;
+    const tz=bb.active?clamp(state.pos.z+Math.sin(t*1.7)*4.5,BB_COURT.z1+1.5,BB_COURT.z2-1.5)
+                     :BB_COURT.cz+Math.cos(t*1.3)*5.5;
+    moveToward(p.mesh,tx,tz,bb.active?3.4:2.6,dt);
+    p.mesh.position.y=Math.abs(Math.sin(elapsed*6+p.phase))*.12;
+    if(p.mesh.userData.arms)p.mesh.userData.arms.forEach((a,k)=>
+      a.rotation.x=Math.sin(elapsed*6+p.phase+(k?Math.PI:0))*.8);
+  });
+  if(!bb.active){
+    const holder=bb.players[0].mesh;
+    bb.ball.position.set(holder.position.x+.55,.45+Math.abs(Math.sin(elapsed*5.5))*.75,holder.position.z);
+    bb.ball.rotation.x+=dt*4;return 0;
+  }
+  bb.timer-=dt;
+  if(bb.timer<=0){window.__vrExitBasketball();return 0;}
+  // Spieler auf dem Platz bewegen (WASD, Kamera-unabhängig einfach)
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const run=keys.ShiftLeft||keys.ShiftRight,speed=run?8.5:5.8;
+  if(f||s){
+    const len=Math.hypot(f,s);
+    state.pos.x=clamp(state.pos.x+s/len*speed*dt,BB_COURT.x1+1,BB_COURT.x2-1);
+    state.pos.z=clamp(state.pos.z-f/len*speed*dt,BB_COURT.z1+1,BB_COURT.z2-1);
+    state.heading=Math.atan2(s,-f);state.walkPhase+=dt*11;
+  }
+  state.pos.y=0;player.position.copy(state.pos);player.rotation.y=state.heading;
+  const swing=(f||s)?Math.sin(state.walkPhase)*.65:0;
+  if(player.userData.legs){player.userData.legs[0].rotation.x=swing;player.userData.legs[1].rotation.x=-swing;}
+  if(player.userData.arms&&bb.ballState==='held')
+    player.userData.arms.forEach(a=>a.rotation.x=-.7+Math.sin(elapsed*7)*.25);
+  // Ziel-Balken läuft hin und her
+  bb.meter+=bb.dir*dt*1.15;
+  if(bb.meter>=1){bb.meter=1;bb.dir=-1;}if(bb.meter<=0){bb.meter=0;bb.dir=1;}
+  if(bb.ballState==='held'){
+    bb.ball.position.set(state.pos.x+Math.sin(state.heading)*.65,
+      .5+Math.abs(Math.sin(elapsed*7))*.8,state.pos.z+Math.cos(state.heading)*.65);
+    bb.ball.rotation.x+=dt*6;
+  }else if(bb.ballState==='fly'){
+    bb.ballT+=dt*1.25;
+    const t=Math.min(1,bb.ballT);
+    bb.ball.position.lerpVectors(bb.ballFrom,bb.ballTo,t);
+    bb.ball.position.y+=Math.sin(t*Math.PI)*3.4;
+    bb.ball.rotation.x+=dt*9;
+    if(t>=1){
+      if(bb.willScore){
+        bb.score+=2;save.stats.basketball=(save.stats.basketball||0)+1;
+        save.money+=10;saveGame();updateMoneyUI();
+        message('🎉 KORB! +2 Punkte und +10 € · '+bbMessage());
+        bb.ball.position.set(BB_COURT.hoopX,BB_COURT.rimY-.7,BB_COURT.hoopZ);
+      }else{
+        if(Math.random()<.55){bb.opp+=2;message('😅 Daneben! Die Inhaftierten machen den Gegenkorb. '+bbMessage());}
+        else message('😅 Daneben! Ball zurück zu dir. '+bbMessage());
+        bb.ball.position.set(BB_COURT.hoopX+rand(-2,2),.42,BB_COURT.hoopZ+rand(-2.5,2.5));
+      }
+      bb.ballState='return';bb.ballT=0;
+    }
+  }else if(bb.ballState==='return'){
+    bb.ballT+=dt;
+    if(bb.ballT>.85)bb.ballState='held';
+  }
+  return (f||s)?speed*3.6:0;
+};
+window.__vrBasketballPrompt=function(){
+  if(state.mode!=='basketball')return '';
+  const filled=Math.round(bb.meter*10);
+  const bar='▰'.repeat(filled)+'🎯'+'▱'.repeat(10-filled);
+  return '🏀 Du '+bb.score+':'+bb.opp+' · '+Math.ceil(bb.timer)+' s · Ziel-Balken '+bar+' · E/Leertaste werfen (Mitte!) · X aufhören';
+};
+
+
 function inCell(p){
   p=p||state.pos;
   return p.x>PRISON.cell.x1&&p.x<PRISON.cell.x2&&p.z>PRISON.cell.z1&&p.z<PRISON.cell.z2;
@@ -3855,6 +4117,7 @@ window.__vrStartArrest=function(stars,fine){
 /* --- In Zelle bringen / erwischt / ausgebrochen --- */
 function enterCell(){
   prison.phase='cell';prison.prisoner=true;
+  prison.escapeLock=600;prison.yardTime=false;prison.eating=0; // 10 Min kein Ausbruch
   state.mode='walk';state.vehicle=null;player.visible=true;
   state.pos.set(-244,0,-74.5);state.heading=Math.PI;state.yaw=0;state.velY=0;
   player.rotation.set(0,Math.PI,0);player.userData.legs.forEach(l=>l.rotation.x=0);
@@ -3864,10 +4127,12 @@ function enterCell(){
   officer.visible=false;
   guard.position.set(-224,0,-66);prison.guardDir=-1;prison.guardPause=0;prison.guardAlert=false;
   updateModeLabel();updatePrisonUI();
-  message('🔒 ZELLE 2 – LEBENSLANG! Bett, WC und Gitter. Der Wächter patrouilliert mit dem Schlüssel am Gürtel. Stell dich ans Gitter und nimm ihn mit E, wenn er vorbeikommt!');
+  message('🔒 ZELLE 2 – LEBENSLANG! 10 Minuten kannst du NICHT ausbrechen (Countdown oben). Am Gitter E = Hofgang: 🍽️ essen + 🏀 Basketball mit den Inhaftierten. Danach Schlüssel-Chance!');updatePrisonUI();
 }
 function caughtByGuard(){
   prison.phase='cell';setHasKey(false);prison.lying=false;window.__vrLying=false;
+  prison.escapeLock=600;prison.yardTime=false;prison.eating=0; // wieder 10 Min Sperre
+  setPrisonDoor(prisonDoors.yard,false,true);
   player.rotation.set(0,Math.PI,0);
   state.pos.set(-244,0,-74.5);state.heading=Math.PI;state.velY=0;
   setPrisonDoor(prisonDoors.cell,false,true);
@@ -3875,10 +4140,11 @@ function caughtByGuard(){
   setPrisonDoor(prisonDoors.gate,false,true);
   guard.position.set(-224,0,-66);prison.guardDir=-1;prison.guardPause=2;prison.guardAlert=false;
   prison.caughtCooldown=4;updatePrisonUI();
-  message('👮 ERWISCHT! Der Wächter hat dich geschnappt, den Schlüssel weggenommen und dich zurück in Zelle 2 gebracht. Nochmal versuchen!');
+  message('👮 ERWISCHT! Zurück in Zelle 2 – wieder 10 Minuten kein Ausbruch. Hofgang (E am Gitter): essen + Basketball, danach Schlüssel-Chance!');updatePrisonUI();
 }
 function escapePrison(){
   prison.phase='none';prison.prisoner=false;setHandcuffs(false);setHasKey(false);
+  prison.escapeLock=0;prison.yardTime=false;prison.eating=0;
   prison.lying=false;window.__vrLying=false;
   save.stats.prison=(save.stats.prison||0)+1;saveGame();
   updateModeLabel();updatePrisonUI();
@@ -3887,8 +4153,57 @@ function escapePrison(){
 
 /* --- Interaktionen im Gefängnis (E) --- */
 function nearPoint(x,z,d){return Math.hypot(state.pos.x-x,state.pos.z-z)<d;}
+function prisonEat(seatX,seatZ,heading,where){
+  prison.eating=6;prison.eatSeat=[seatX,seatZ,heading];
+  state.pos.set(seatX,.32,seatZ);player.position.copy(state.pos);
+  player.rotation.set(0,heading,0);
+  if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=-1.35);
+  if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=-.9);
+  save.stats.prisonFood=(save.stats.prisonFood||0)+1;saveGame();
+  message('🍽️ '+where+': Du sitzt mit Tablett bei den Inhaftierten – Suppe, Nudeln und ein Apfel. Ben sagt: „Guten Appetit!“ E = früher aufstehen.');
+  return true;
+}
 window.__vrPrisonInteract=function(){
   if(state.mode!=='walk')return false;
+  if(prison.eating>0){prison.eating=0;
+    if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=0);
+    if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=prison.handcuffs?-.85:0);
+    state.pos.y=0;message('🍽️ Satt! Weiter geht es im Hof.');return true;}
+  // Basketball im großen Hof
+  if(inPrison()&&nearPoint(PRISON_SPOTS.basketball.x,PRISON_SPOTS.basketball.z,7))
+    return window.__vrStartBasketball();
+  // Schlüssel-Chance hat Vorrang vor Hofgang (nach den 10 Minuten)
+  if(prison.prisoner&&!prison.hasKey&&prison.escapeLock<=0&&
+     ((inCell()&&state.pos.z>-73.8)||prison.yardTime)&&
+     Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<6.8){
+    prison.yardTime=false;setHasKey(true);
+    message('🔑 SCHLÜSSEL GEKLAUT! Jetzt leise: Zellentür, Korridortür und Gefängnis-Tor mit E aufschließen. Nicht vom Wächter erwischen lassen!');
+    updatePrisonUI();return true;
+  }
+  // Hofgang: aus der Zelle raus (essen/Basketball), Ausbruch bleibt gesperrt
+  if(prison.prisoner&&!prison.hasKey&&inCell()&&nearPoint(PRISON.cell.doorX,PRISON.cell.doorZ,4.2)){
+    prison.yardTime=true;
+    setPrisonDoor(prisonDoors.cell,true,true);
+    setPrisonDoor(prisonDoors.corridor,true,true);
+    setPrisonDoor(prisonDoors.yard,true,true);
+    const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
+    message(prison.escapeLock>0
+      ?'🏀 HOFGANG! Der Wächter schließt auf. Essen in der Kantine/im Hof (E) und Basketball im großen Hof (E am Platz). Ausbruch erst in '+mm+':'+ss+'!'
+      :'🏀 HOFGANG! Essen (E) und Basketball (E am Platz) – oder zurück in die Zelle für die Schlüssel-Chance!');
+    return true;
+  }
+  // Zurück in die Zelle (Hofgang vorbei)
+  if(prison.prisoner&&prison.yardTime&&!prison.hasKey&&
+     nearPoint(PRISON.corridorDoor.x,PRISON.corridorDoor.z,4.2)&&state.pos.z>-64){
+    prison.yardTime=false;
+    state.pos.set(-244,0,-74.5);state.heading=Math.PI;player.rotation.set(0,Math.PI,0);
+    setPrisonDoor(prisonDoors.cell,false,true);
+    setPrisonDoor(prisonDoors.corridor,false,true);
+    setPrisonDoor(prisonDoors.yard,false,true);
+    message(prison.escapeLock>0?'🔒 Zurück in Zelle 2. Ausbruch-Sperre läuft noch … E am Gitter = wieder Hofgang.'
+      :'🔒 Zurück in Zelle 2. Jetzt am Gitter auf den Wächter mit Schlüssel warten!');
+    updatePrisonUI();return true;
+  }
   // Bett in der eigenen Zelle
   if(prison.prisoner&&inCell()&&nearPoint(PRISON.cell.bedX,PRISON.cell.bedZ,3)){
     if(prison.lying){
@@ -3904,11 +4219,10 @@ window.__vrPrisonInteract=function(){
     return true;
   }
   // Kantine / Duschen / Besuch (E) – auch als Gefangener im Hof
-  if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2)){
-    save.stats.prisonFood=(save.stats.prisonFood||0)+1;saveGame();
-    message('🍽️ KANTINE: Tablett holen, Suppe, Nudeln und ein Apfel. Der Koch sagt: „Guten Appetit!“ Die Kantinenwache passt auf. 📹');
-    return true;
-  }
+  if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2))
+    return prisonEat(-256,-47.3,Math.PI,'KANTINE');
+  if(nearPoint(PRISON_SPOTS.hofEssen.x,PRISON_SPOTS.hofEssen.z,17))
+    return prisonEat(-250,-22.8,Math.PI,'ESSEN IM HOF');
   if(nearPoint(PRISON_SPOTS.duschen.x,PRISON_SPOTS.duschen.z,4.6)){
     save.stats.prisonShower=(save.stats.prisonShower||0)+1;saveGame();
     message('🚿 DUSCHEN: Warmes Wasser, Dampf und Handtuch. Jetzt bist du wieder sauber! 🧼');
@@ -3921,14 +4235,21 @@ window.__vrPrisonInteract=function(){
   }
   if(!prison.prisoner)return false;
   // Schlüssel vom Wächter nehmen (durchs Gitter, wenn er an der Zelle ist)
-  if(!prison.hasKey&&inCell()&&state.pos.z>-73.8&&
+  if(!prison.hasKey&&prison.escapeLock>0&&
+     Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<7){
+    const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
+    message('🔒 Noch kein Ausbruch! Erst in '+mm+':'+ss+' darfst du den Schlüssel nehmen. Bis dahin: Hofgang, essen 🍽️ und Basketball 🏀!');
+    return true;
+  }
+  if(!prison.hasKey&&prison.escapeLock<=0&&
+     ((inCell()&&state.pos.z>-73.8)||prison.yardTime)&&
      Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<6.8){
-    setHasKey(true);
+    prison.yardTime=false;setHasKey(true);
     message('🔑 SCHLÜSSEL GENOMMEN! Der Wächter hat nichts gemerkt. Jetzt mit E die Zellentür aufschließen – und leise raus, er darf dich nicht sehen!');
     return true;
   }
   // Türen aufschließen / öffnen
-  const doorsToTry=[['cell','Zellentür'],['corridor','Korridortür'],['gate','Gefängnis-Tor']]
+  const doorsToTry=[['cell','Zellentür'],['corridor','Korridortür'],['yard','Hof-Tor'],['gate','Gefängnis-Tor']]
     .sort((a,b)=>Math.hypot(state.pos.x-prisonDoors[a[0]].x,state.pos.z-prisonDoors[a[0]].z)-
                   Math.hypot(state.pos.x-prisonDoors[b[0]].x,state.pos.z-prisonDoors[b[0]].z));
   for(const [key,label] of doorsToTry){
@@ -3949,8 +4270,13 @@ window.__vrPrisonInteract=function(){
 };
 window.__vrPrisonPrompt=function(){
   if(state.mode!=='walk')return '';
+  if(prison.eating>0)return '🍽️ Du isst mit den Inhaftierten … E = aufstehen';
   if(inPrison()){
-    if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2))return 'E – 🍽️ In der Kantine essen';
+    if(nearPoint(PRISON_SPOTS.basketball.x,PRISON_SPOTS.basketball.z,7))
+      return 'E – 🏀 Basketball mit den Inhaftierten spielen';
+    if(nearPoint(PRISON_SPOTS.hofEssen.x,PRISON_SPOTS.hofEssen.z,17))
+      return 'E – 🍽️ Im Hof essen (hinsetzen)';
+    if(nearPoint(PRISON_SPOTS.kantine.x,PRISON_SPOTS.kantine.z,4.2))return 'E – 🍽️ In der Kantine essen (hinsetzen)';
     if(nearPoint(PRISON_SPOTS.duschen.x,PRISON_SPOTS.duschen.z,4.6))return 'E – 🚿 Duschen gehen';
     if(nearPoint(PRISON_SPOTS.besuch.x,PRISON_SPOTS.besuch.z,4.2))return 'E – 👨‍👩‍👧 Besuch: durchs Glas reden';
   }
@@ -3959,6 +4285,17 @@ window.__vrPrisonPrompt=function(){
   if(inCell()&&nearPoint(PRISON.cell.bedX,PRISON.cell.bedZ,3)&&
      !(nearPoint(PRISON.cell.doorX,PRISON.cell.doorZ,3.6)))
     return 'E – 🛏️ Ins Zellenbett legen';
+  if(prison.yardTime&&nearPoint(PRISON.corridorDoor.x,PRISON.corridorDoor.z,4.2)&&state.pos.z>-64)
+    return 'E – 🔒 Zurück in die Zelle';
+  if(!prison.hasKey&&inCell()&&nearPoint(PRISON.cell.doorX,PRISON.cell.doorZ,4.2)){
+    if(prison.escapeLock>0){
+      const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
+      return 'E – 🏀 Hofgang: essen + Basketball · Ausbruch erst in '+mm+':'+ss;
+    }
+    const gd0=Math.hypot(guard.position.x-PRISON.cell.doorX,guard.position.z+66);
+    if(gd0<4.4)return 'E – 🔑 JETZT! Wächter-Schlüssel leise nehmen!';
+    return 'E – 🏀 Hofgang (essen/Basketball) · oder am Gitter auf Wächter-Schlüssel warten';
+  }
   if(!prison.hasKey&&inCell()){
     const gd=Math.hypot(guard.position.x-PRISON.cell.doorX,guard.position.z+66);
     if(state.pos.z<=-73.8)return '🔒 LEBENSLANG · Stell dich ans Gitter (nach vorne), der Wächter kommt mit dem Schlüssel vorbei!';
@@ -3979,6 +4316,27 @@ window.__vrPrisonPrompt=function(){
 
 /* --- Gefängnis-Update: Verhaftungsfahrt, Wächter, Ausbruch --- */
 window.__vrUpdatePrison=function(dt){
+  if(prison.prisoner&&prison.phase==='cell'&&prison.escapeLock>0){
+    prison.escapeLock=Math.max(0,prison.escapeLock-dt);
+    if(prison.escapeLock===0){
+      message(prison.yardTime
+        ?'🔑 Die 10 Minuten sind um! Geh zurück in die Zelle (E an der Korridortür) und nimm am Gitter den Wächter-Schlüssel mit E!'
+        :'🔑 Die 10 Minuten sind um! Jetzt darfst du ausbrechen: Am Gitter auf den Wächter warten und mit E den Schlüssel nehmen!');
+    }
+    updatePrisonUI();
+  }
+  if(prison.eating>0){
+    prison.eating-=dt;
+    if(prison.eatSeat){state.pos.set(prison.eatSeat[0],.32,prison.eatSeat[1]);
+      player.position.copy(state.pos);player.rotation.y=prison.eatSeat[2];}
+    if(player.userData.arms)player.userData.arms[1].rotation.x=-.9+Math.sin(elapsed*4)*.35;
+    if(prison.eating<=0){
+      if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=0);
+      if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=prison.handcuffs?-.85:0);
+      state.pos.y=0;message('🍽️ Satt und zufrieden! Weiter: 🏀 Basketball im großen Hof oder 🚿 Duschen.');
+    }
+  }
+  if(window.__vrUpdateBasketball&&state.mode!=='basketball')window.__vrUpdateBasketball(dt);
   // Realismus-Animationen: Kameras, Suchscheinwerfer, Wachen, Dampf
   prisonReal.cameras.forEach(c=>{
     c.head.rotation.y=Math.sin(elapsed*.55+c.phase)*.75;
@@ -4135,7 +4493,7 @@ window.__vrUpdatePrison=function(dt){
       const targetX=prison.guardDir<0?-258:-213;
       const arrived=moveToward(guard,targetX,-66,2.5,dt);
       // Pause vor Vincents Zelle: Schlüssel-Chance!
-      if(prison.prisoner&&!prison.hasKey&&inCell()&&
+      if(prison.prisoner&&!prison.hasKey&&prison.escapeLock<=0&&inCell()&&
          Math.abs(guard.position.x-PRISON.cell.doorX)<1.2&&prison.caughtCooldown<=0){
         prison.guardPause=3.2;prison.caughtCooldown=14;
         message('👮 Der Wächter steht an deiner Zelle und schaut weg … JETZT E drücken und Schlüssel nehmen! 🔑');
@@ -4167,6 +4525,7 @@ window.__vrTryInteract=function(){
 };
 window.__vrActivityPrompt=function(){
   if(!state.started)return '';
+  if(state.mode==='basketball')return window.__vrBasketballPrompt?window.__vrBasketballPrompt():'';
   if(state.mode==='billard')
     return '🎱 A/D zielen · W/S Kraft '+Math.round(billard.power*100)+' % · Leertaste/E stoßen · R neu · X aufhören';
   if(state.mode==='swim')
@@ -4216,6 +4575,90 @@ if($('swimBtn'))$('swimBtn').addEventListener('click',()=>{
 });
 if($('familyBtn'))$('familyBtn').addEventListener('click',()=>window.__vrFamilyFollow());
 
+/* ===== Zeitlimit: 30 Minuten pro Tag, dann Code eingeben =====
+   Code wird nur als Hash verglichen (gleicher Hash wie slingshot_bwai),
+   nie im Klartext gespeichert. Richtiger Code = Rest vom Tag frei. */
+const playTime={limit:30*60,used:0,unlocked:false,locked:false,date:'',saveT:0,warned5:false,warned1:false};
+window.__vrPlayTime=playTime;
+function playTimeToday(){const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function playTimeSave(){
+  try{localStorage.setItem('velocityRushPlayTimeV1',JSON.stringify(
+    {date:playTime.date,used:Math.floor(playTime.used),unlocked:playTime.unlocked}));}catch(e){}
+}
+(function playTimeLoad(){
+  playTime.date=playTimeToday();
+  try{const raw=localStorage.getItem('velocityRushPlayTimeV1');
+    if(raw){const d=JSON.parse(raw);
+      if(d&&d.date===playTime.date){playTime.used=+d.used||0;playTime.unlocked=!!d.unlocked;}}
+  }catch(e){}
+})();
+function playTimeFmt(sec){sec=Math.max(0,Math.ceil(sec));
+  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function playTimeUI(){
+  const el=$('playTimeLeft');if(!el)return;
+  if(playTime.unlocked){el.textContent='∞ Code aktiv';}
+  else el.textContent=playTimeFmt(playTime.limit-playTime.used)+' übrig';
+  const box=el.closest('.hudbox');
+  if(box)box.classList.toggle('warn',!playTime.unlocked&&playTime.limit-playTime.used<=300);
+}
+function playTimeLock(){
+  if(playTime.locked||playTime.unlocked)return;
+  playTime.locked=true;state.timeLocked=true;
+  Object.keys(keys).forEach(k=>keys[k]=false);
+  playTimeSave();playTimeUI();
+  const panel=$('timeLimitPanel');if(panel)panel.classList.add('open');
+  const input=$('timeCode');if(input){input.value='';setTimeout(()=>input.focus(),60);}
+  message('⏱️ 30 Minuten sind um! Gib den Code ein, um weiterzuspielen.');
+}
+function playTimeUnlock(){
+  playTime.unlocked=true;playTime.locked=false;state.timeLocked=false;
+  const panel=$('timeLimitPanel');if(panel)panel.classList.remove('open');
+  playTimeSave();playTimeUI();
+  message('🔓 Code richtig! Du kannst heute weiterspielen. Viel Spaß! 🎮');
+}
+window.__vrUpdatePlayTime=function(dt){
+  const today=playTimeToday();
+  if(today!==playTime.date){ // neuer Tag: wieder 30 Minuten
+    playTime.date=today;playTime.used=0;playTime.unlocked=false;
+    playTime.warned5=false;playTime.warned1=false;playTimeSave();
+    if(playTime.locked){playTime.locked=false;state.timeLocked=false;
+      const panel=$('timeLimitPanel');if(panel)panel.classList.remove('open');}
+    message('🌅 Neuer Tag: wieder 30 Minuten Spielzeit!');
+  }
+  if(!state.started||playTime.locked){playTimeUI();return;}
+  if(!playTime.unlocked&&document.visibilityState!=='hidden'){
+    playTime.used+=dt;playTime.saveT+=dt;
+    const left=playTime.limit-playTime.used;
+    if(left<=300&&left>60&&!playTime.warned5){playTime.warned5=true;
+      message('⏱️ Noch 5 Minuten Spielzeit heute! Danach kommt das Code-Fenster.');}
+    if(left<=60&&left>0&&!playTime.warned1){playTime.warned1=true;
+      message('⏱️ Noch 1 Minute! Gleich musst du den Code eingeben.');}
+    if(playTime.saveT>=5){playTime.saveT=0;playTimeSave();}
+    if(left<=0){playTime.used=playTime.limit;playTimeLock();return;}
+  }
+  playTimeUI();
+};
+(function playTimeCodeUI(){
+  const btn=$('timeCodeBtn'),input=$('timeCode'),msg=$('timeCodeMsg');
+  function submit(){
+    if(!input)return;
+    if(hashProfilePass(input.value)===SLINGSHOT_PASS_HASH){
+      if(msg)msg.textContent='';input.value='';playTimeUnlock();
+    }else{
+      if(msg)msg.textContent='❌ Falscher Code! Nochmal versuchen.';
+      input.select();
+    }
+  }
+  if(btn)btn.addEventListener('click',submit);
+  if(input)input.addEventListener('keydown',e=>{
+    if(e.key==='Enter')submit();e.stopPropagation();});
+  addEventListener('beforeunload',playTimeSave);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)playTimeSave();});
+  playTimeUI();
+})();
+
+
 function drawMinimap(){
   const c=$('minimap'),g=c.getContext('2d');
   g.clearRect(0,0,c.width,c.height);
@@ -4236,7 +4679,8 @@ function drawMinimap(){
   g.fillStyle='#a855f7';g.fillRect(sx(-38),sz(-162),sx(38)-sx(-38),7);
   g.fillStyle='#ef4444';g.fillRect(sx(82),sz(82),9,9);
   g.fillStyle='#2563eb';g.fillRect(sx(112),sz(74),sx(152)-sx(112),sz(106)-sz(74));
-  g.fillStyle='#475569';g.fillRect(sx(-266),sz(-84),sx(-204)-sx(-266),sz(-36)-sz(-84));
+  g.fillStyle='#475569';g.fillRect(sx(-266),sz(-84),sx(-204)-sx(-266),sz(24)-sz(-84));
+  g.fillStyle='#d97706';g.fillRect(sx(-250),sz(-6),sx(-220)-sx(-250),sz(10)-sz(-6));
   g.fillStyle='#fff';g.font='bold 9px Arial';g.fillText('🔒 Gefängnis',sx(-264),sz(-88));
   g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));g.fillText('Seehafen',sx(-34),sz(205));g.fillText('Meer',sx(72),sz(272));
   const p=state.pos;
@@ -4249,16 +4693,18 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;const nowMs=performance.now();
   let kmh=0;
-  if(state.started){
+  if(window.__vrUpdatePlayTime)window.__vrUpdatePlayTime(dt);
+  if(state.started&&!state.timeLocked){
     if(state.mode==='walk')kmh=updateWalk(dt);
     else if(state.mode==='billard')kmh=window.__vrUpdateBillard?window.__vrUpdateBillard(dt):0;
     else if(state.mode==='swim')kmh=window.__vrUpdateSwim?window.__vrUpdateSwim(dt):0;
+    else if(state.mode==='basketball')kmh=window.__vrUpdateBasketball?window.__vrUpdateBasketball(dt):0;
     else if(state.mode==='arrest')kmh=window.__vrUpdatePrison?window.__vrUpdatePrison(dt):0;
     else if(state.mode==='car')kmh=updateCar(dt);
     else if(state.mode==='boat')kmh=updateBoat(dt);
     else kmh=updatePlane(dt);
   }
-  updateAI(dt);if(state.started){updatePolice(dt);if(state.mode!=='arrest'&&window.__vrUpdatePrison)window.__vrUpdatePrison(dt);if(window.__vrUpdateFamily)window.__vrUpdateFamily(dt);if(window.__vrUpdateHearts)window.__vrUpdateHearts(dt);}
+  if(!state.timeLocked)updateAI(dt);if(state.started&&!state.timeLocked){updatePolice(dt);if(state.mode!=='arrest'&&window.__vrUpdatePrison)window.__vrUpdatePrison(dt);if(window.__vrUpdateFamily)window.__vrUpdateFamily(dt);if(window.__vrUpdateHearts)window.__vrUpdateHearts(dt);}
   animated.clouds.forEach((c,i)=>{c.position.x+=dt*(1.1+i%3*.35);
     if(c.position.x>760)c.position.x=-520;});
   animated.flags.forEach((f,i)=>{f.rotation.y=Math.sin(elapsed*2.4+i)*.22;
@@ -4286,7 +4732,7 @@ function animate(){
   boats.forEach(b=>{if(b!==state.vehicle){
     b.position.y=Math.sin(elapsed*1.1+b.userData.phase)*.13;
     b.rotation.z=Math.sin(elapsed*.9+b.userData.phase)*.025;}});
-  if(state.started){checkTasks(dt);updateCoins(dt);}
+  if(state.started&&!state.timeLocked){checkTasks(dt);updateCoins(dt);}
   planes.forEach(p=>{if(p!==state.vehicle)
     p.userData.props.forEach(pr=>pr.rotation.z+=dt*2);});
   if(nowMs-tvState.lastDraw>110){tvState.lastDraw=nowMs;drawTV(nowMs);}
@@ -4328,6 +4774,7 @@ function startGame(){
     const sp=$('startProfilePass');if(sp)sp.focus();
     return;}
   state.started=true;$('start').style.display='none';
+  if(window.__vrUpdatePlayTime)window.__vrUpdatePlayTime(0);
   message('👤 '+currentProfile.name+' · 💰 '+save.money+' € · WASD laufen, E einsteigen, H Anleitung, B Shop, Palast-Tür ist offen!');
 }
 window.__vrStartGame=startGame;

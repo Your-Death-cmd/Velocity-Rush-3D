@@ -143,3 +143,24 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   Kontrolle – mit **E** durchs Glas reden (Aufgabe +80 €).
 - **Hof**: Laufbahn, Klimmzugstange, Hanteln, Fußballtor, Tribüne, Gartenbeete,
   Werkzeugschuppen, Wäscheleine und Gefangene beim Hofgang.
+
+## Zeitlimit, größeres Gefängnis, Basketball (neu)
+- **⏱️ Zeitlimit 30 Minuten pro Tag**: Oben im HUD steht die übrige Spielzeit.
+  Nach 30 Minuten kommt ein Code-Fenster; mit dem richtigen Code (nur als
+  Hash im Code, nie Klartext) geht es den Rest vom Tag weiter. Neuer Tag =
+  wieder 30 Minuten. Spielzeit wird im Browser gespeichert (localStorage),
+  Pause im Hintergrund-Tab zählt nicht.
+- **🏠 Alle Häuser größer**: Stadt-Häuser, Geschäfte und Rathaus ca. 35 %
+  breiter/tiefer und 30 % höher, Hafen-Häuser größer, eigenes Haus mit
+  höherem Dach + Gauben.
+- **🔒 Gefängnis größer**: Neuer großer Süd-Hof (z −36..24) mit höheren
+  Mauern, Stacheldraht, Wachtürmen, Zellenblock B, Sport/Werkstatt,
+  Laufbahn, Ess-Tischen und **Basketball-Platz** – Gefängnis mehr als
+  doppelt so tief wie vorher.
+- **⏳ 10 Minuten kein Ausbruch**: Nach der Verhaftung läuft ein Countdown
+  im HUD; Schlüssel nehmen geht erst danach. In der Zeit am Zellengitter
+  **E = Hofgang**: 🍽️ in Kantine/im Hof essen (hinsetzen, mit Inhaftierten)
+  und 🏀 **Basketball** mit Ben, Max, Tom und Ali spielen (E am Platz,
+  WASD laufen, E/Leertaste werfen wenn der Ziel-Balken in der Mitte ist,
+  90-Sekunden-Spiel, Korb = +2 Punkte/+10 €, Sieg = +100 €, X aufhören).
+  E an der Korridortür = zurück in die Zelle für die Schlüssel-Chance.

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
-<link rel="stylesheet" href="style.css?v=20261224k"></head><body>
+<link rel="stylesheet" href="style.css?v=20261225a"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -15,6 +15,7 @@
 <div class="hudbox wantedHud" id="wantedHud" style="display:none"><small>🚨 Polizei</small><b id="wantedStars"></b><small id="wantedHint">Fahr weg!</small><div id="bustBarWrap"><div id="bustBar"></div></div></div>
 <div class="hudbox wantedHud" id="prisonHud" style="display:none"><small>🔒 Gefängnis</small><b id="prisonHudText">LEBENSLANG</b></div>
 <div class="hudbox profileHud"><small>👤 Profil</small><b id="profileName">slingshot_bwai</b></div>
+<div class="hudbox timeHud"><small>⏱️ Spielzeit heute</small><b id="playTimeLeft">30:00</b></div>
 </div><canvas id="minimap" width="170" height="130"></canvas></div>
 <div id="message">Willkommen in deiner Stadt! WASD laufen, Maus ziehen zum Umsehen, E = einsteigen.</div>
 <div id="prompt"></div>
@@ -33,7 +34,7 @@
 <b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
 <b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br><b>T</b> TV-Fernbedienung im Haus · <b>V</b> 1.-Person-Ansicht<br>
 <b>Boot:</b> am Pier mit E einsteigen · W/S Gas · A/D lenken<br>
-<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/reden · Fremdes Auto mit E klauen = Polizei 🚨 · Erwischt = Handschellen, Rückbank, Gefängnis lebenslang! Wächter-Schlüssel am Gitter mit E nehmen und ausbrechen 🔑<br>
+<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/reden · Fremdes Auto mit E klauen = Polizei 🚨 · Erwischt = Handschellen, Rückbank, Gefängnis lebenslang! 10 Min kein Ausbruch: E am Gitter = Hofgang, 🍽️ essen + 🏀 Basketball, danach Wächter-Schlüssel mit E nehmen 🔑 · ⏱️ 30 Min/Tag, dann Code<br>
 Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div id="tvRemote" aria-label="TV-Fernbedienung">
 <div class="remoteHead"><span>📺 Fernbedienung</span><button id="tvClose" title="Schließen">✕</button></div>
@@ -86,6 +87,8 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <h3>💰 Geld & Shop</h3><p><b>B</b> = Shop: Autos, Möbel, Kleidung, Extras kaufen. Geld gibt es für <b>Aufgaben 🎯</b> im Menü und für goldene Münzen in der Welt.</p>
 <h3>🚨 Auto klauen & Polizei</h3><p><b>So geht es:</b> 1) Geh zu einem <b>fremden Stadt-Auto</b> auf der Straße (da steht „E – KLAUEN“). 2) Drücke <b>E</b> – du klaust es und bekommst Sterne ⭐, die Polizei kommt mit Sirene! 3) <b>Deine eigenen Garage-/Shop-Autos geben keine Sterne</b> und keine Polizei – die darfst du immer fahren.<br><b>Entkommen:</b> schnell weit wegfahren und verstecken, bis die Sterne weg sind.</p>
 <h3>🔒 Verhaftet & Gefängnis</h3><p><b>So wirst du verhaftet:</b> Die Polizei muss <b>nah an dir dran</b> sein und du fährst <b>langsam oder stehst still</b> (auch langsam weiterfahren zählt!). Oben siehst du dann den <b>roten Verhaftungs-Balken</b> – ist er voll, bist du verhaftet. Zum Ausprobieren: Auto klauen, dann einfach <b>anhalten und warten</b>, bis die Polizei neben dir steht.<br>Dann legt der Polizist dir <b>Handschellen</b> an, du sitzt auf der <b>Rückbank</b> im Polizeiauto (<b>C</b> = Rückbank-Ansicht) und fährst ins <b>Gefängnis</b> westlich der Stadt. Dort kommst du in <b>Zelle 2 – lebenslang!</b> Mit Etagenbett (E = hinlegen), WC, Regal und Gitter. Das Gefängnis ist jetzt realistischer: <b>Stacheldraht</b> auf den Mauern, <b>Kameras</b> mit rotem Licht, <b>Wachtürme</b> mit Suchscheinwerfern und vielen <b>Wachen</b> (Hof, Kantine, Duschen, Besuch, Tor). Im Hof gibt es <b>🍽️ Kantine</b> (E = essen), <b>🚿 Duschen</b> (E = duschen) und <b>👨‍👩‍👧 Besuchsraum</b> mit Glas und Telefonen (E = mit Familie reden). <b>Ausbruch:</b> Stell dich ans Gitter, warte, bis der <b>Wächter</b> mit dem Schlüssel am Gürtel vorbeikommt, und nimm den Schlüssel mit <b>E</b>. Dann Zellentür, Korridortür und Tor mit <b>E</b> aufschließen und rauslaufen – aber der Wächter darf dich nicht erwischen, sonst geht es zurück in die Zelle!</p>
+<h3>⏱️ Zeitlimit 30 Minuten</h3><p>Oben siehst du deine <b>Spielzeit heute</b>. Nach <b>30 Minuten am Tag</b> kommt ein Code-Fenster: Richtigen Code eingeben, dann kannst du den Rest vom Tag weiterspielen. Morgen geht es wieder von vorne los.</p>
+<h3>🏀 Essen &amp; Basketball im Gefängnis</h3><p>Nach der Verhaftung kannst du <b>10 Minuten nicht ausbrechen</b> (Countdown oben im Gefängnis-HUD). In der Zeit: Am Zellengitter <b>E = Hofgang</b> – dann in der <b>Kantine essen</b> (E, hinsetzen) und im <b>großen neuen Hof Basketball</b> mit den Inhaftierten spielen (E am Platz, WASD laufen, E/Leertaste werfen, wenn der Balken in der Mitte ist, X aufhören). Erst nach den 10 Minuten kommt die Schlüssel-Chance am Gitter.</p>
 <h3>👤 Profile</h3><p>Im Menü auf <b>Profile</b>: registrieren, anmelden, Profil wechseln. Jedes Profil speichert getrennt.</p>
 </div></div>
 
@@ -131,6 +134,13 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
  <div class="btnrow"><button id="lookRandom">🎲 Zufalls-Look</button><button id="lookReset">↩ Standard</button></div>
  <p class="shopHint">Dein Look wird gespeichert und ist sofort an deiner Figur zu sehen.</p>
 </div>
+<div id="timeLimitPanel" role="dialog" aria-label="Zeitlimit">
+<div class="timeCard"><div class="timeIcon">⏱️</div><h2>30 Minuten sind um!</h2>
+<p>Du hast heute 30 Minuten gespielt.<br>Gib den <b>Code</b> ein, um weiterzuspielen.</p>
+<input id="timeCode" type="password" placeholder="Code eingeben" autocomplete="off">
+<button id="timeCodeBtn" type="button">🔓 Code prüfen &amp; weiterspielen</button>
+<div id="timeCodeMsg" role="alert"></div>
+<small>Morgen gibt es wieder 30 Minuten. Der Code schaltet den Rest von heute frei.</small></div></div>
 <button id="panelToggle">☰ Menü</button>
 <div id="touch"><div class="tleft"><button id="tLeft">◀</button><button id="tRight">▶</button></div>
 <div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
@@ -181,4 +191,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261224k"></script></body></html>
+<script src="app.js?v=20261225a"></script></body></html>
