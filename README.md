@@ -180,22 +180,36 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   verfolgt dabei nicht. Jeder weitere gescheiterte Versuch: erneut
   Geldstrafe + 20 Minuten. Neuer Gefängnis-Besuch = Zähler wieder 0/10.
 
-## Tennisplatz in der Stadt (neu)
+## Tennisplatz in der Stadt
 - **🎾 Tennisplatz** im Südwesten der Stadt (Schnellreise 🎾 Tennisplatz,
   Stadtblock x −110..−70, z 76..104 statt Haus): blauer Hartplatz mit
   grünem Spielfeld, allen Linien, Netz, Zaun mit Eingang im Süden,
   Schiedsrichter-Stuhl, Bänken, Flutlicht, Fans und Ballkorb.
-- **🏆 Wand der besten Spieler aller Zeiten** an der Nordwand:
-  **⭐ TAMARA ⭐** groß in Gold, dazu Novak Djokovic, Serena Williams,
-  Roger Federer, Rafael Nadal, Steffi Graf, Margaret Court, Pete Sampras,
-  Chris Evert, Martina Navratilova, Boris Becker, Angelique Kerber und
-  Carlos Alcaraz, plus goldenes TAMARA-Schild darunter.
-- **Spielbar gegen Tamara**: Am Eingang/innen **E** = Spiel starten.
-  Tamara schlägt auf, **WASD** laufen (Shift = schnell), **E/Leertaste**
-  schlagen, wenn der Ball nah ist (nah dran = starker Eckball). Tamara
-  läuft zum Ball und schlägt zurück. Jeder eigene Punkt +10 €, erster mit
-  **5 Punkten** gewinnt, Sieg gegen Tamara +100 €. **X** = aufhören.
-  Neue Aufgabe „Gewinne einen Punkt gegen Tamara“ (+80 €).
+  (Die frühere Wand der besten Spieler wurde entfernt.)
+- **Spielbar gegen den Tennis-Bot**: Am Eingang/innen **E** = Spiel starten.
+  Der Tennis-Bot schlägt auf, **WASD** laufen (Shift = schnell),
+  **E/Leertaste** schlagen, wenn der Ball nah ist (nah dran = starker
+  Eckball). Jeder eigene Punkt +10 €, erster mit **5 Punkten** gewinnt,
+  Sieg +100 €. **X** = aufhören. Aufgabe „Gewinne einen Punkt gegen den
+  Tennis-Bot“ (+80 €).
+
+## Multiplayer & Sprechen mit L (2026-12-26, Cache `20261226b`)
+- **🌐 Das ganze Spiel ist Multiplayer**: Alle, die die Seite offen haben,
+  sind in derselben Welt und **sehen sich gegenseitig** – als Figuren mit
+  Namensschild und eigenem Look, im Auto/Flugzeug/Boot als Fahrzeug.
+  Oben im HUD steht die **Online-Zahl**. Verbindung über den eigenen
+  Node-Server (`/ws`, WebSocket ohne Pakete, Render Free), Position/Modus/
+  Fahrzeug werden 10×/s synchronisiert, andere Spieler werden weich
+  interpoliert (Lauf-Animation, Schwimm-Pose, Schnellreise-Sprung).
+- **💬 Taste L** (oder 💬-Knopf im Menü / Touch-Knopf) öffnet den Chat:
+  Nachricht schreiben, Enter = senden. Nachrichten erscheinen im Chat
+  und als **Sprechblase über der Figur**. Look ändern ist jetzt **O**.
+- **🎤 Voice-Chat**: Knopf im Chat drücken + Mikrofon erlauben, dann
+  wirklich miteinander sprechen (WebRTC, STUN kostenlos). Nur wer den
+  Knopf drückt, ist zu hören; 🎤 am Namensschild zeigt, wer spricht.
+- Server-Schutz: max. 50 Spieler, Namens-/Textlängen, Chat-Rate-Limit,
+  einfache Wortfilterung, Positions-Clamping, tote Verbindungen werden
+  aufgeräumt. `GET /health` zeigt Spielerzahl.
 
 ## Tablet-Optimierung (2026-12-26, Cache `20261226a`)
 - Touch-Layout jetzt für alle Touch-Geräte bis 1400px (vorher nur ≤820px,

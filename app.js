@@ -1499,7 +1499,7 @@ function makeBoat(x,z,heading,color,name){
   sph(g,.2,MAT.warmWindow,0,3.45,2.1);
   sign(g,name.toUpperCase(),3,.75,0,1.02,-4.42,Math.PI,'#082f49','#ffffff');
   const wake=plane(g,3.6,7,M(0xffffff,{transparent:true,opacity:0}),0,.06,-8);
-  g.userData={kind:'boat',name:name,speed:0,heading:heading,wheel:wheel,wake:wake,
+  g.userData={kind:'boat',name:name,color:color,speed:0,heading:heading,wheel:wheel,wake:wake,
     baseY:0,phase:rand(0,6.28)};
   boats.push(g);return g;
 }
@@ -1595,7 +1595,7 @@ function makePlane(type,color,name){
   box(cockpit,R*.34,.5,R*1.15,M(0x111827),0,-R*.82,-R*.35);
   const lever=cyl(cockpit,.045,.045,.75,MAT.chrome,0,-R*.42,-R*.2,8);lever.rotation.x=-.5;
   sph(cockpit,.11,MAT.red,0,-R*.18,-R*.38);
-  g.userData={kind:'plane',type,name,speed:0,throttle:0,pitch:0,roll:0,heading:0,
+  g.userData={kind:'plane',type,name,color:color,speed:0,throttle:0,pitch:0,roll:0,heading:0,
     gearDown:true,gear,props,cockpit,groundY:Math.abs(gearY)+(big?.62:.42),R,L};
   world.add(g);planes.push(g);return g;
 }
@@ -1729,9 +1729,10 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyB')toggleShop();
   if(e.code==='KeyV')toggleFirstPerson();
   if(e.code==='KeyP'&&window.__vrOpenPC)window.__vrOpenPC();
-  if(e.code==='KeyL'&&window.__vrOpenLook)window.__vrOpenLook();
+  if(e.code==='KeyL'&&window.__vrToggleChat)window.__vrToggleChat();
+  if(e.code==='KeyO'&&window.__vrOpenLook)window.__vrOpenLook();
   if(e.code==='KeyH'&&window.__vrToggleHelp)window.__vrToggleHelp();
-  if(e.code==='Escape'){toggleShop(false);toggleTasks(false);if(window.__vrToggleHelp)window.__vrToggleHelp(false);if(window.__vrToggleProfiles)window.__vrToggleProfiles(false);}
+  if(e.code==='Escape'){if(window.__vrToggleChat)window.__vrToggleChat(false);toggleShop(false);toggleTasks(false);if(window.__vrToggleHelp)window.__vrToggleHelp(false);if(window.__vrToggleProfiles)window.__vrToggleProfiles(false);}
   if(e.code==='KeyG'&&state.mode==='plane'&&state.vehicle){
     const u=state.vehicle.userData;u.gearDown=!u.gearDown;u.gear.visible=u.gearDown;
     message(u.gearDown?'Fahrwerk ausgefahren.':'Fahrwerk eingefahren.');
@@ -1877,7 +1878,7 @@ const places={
  pool:[218,226,0,'🏊 Schwimmbad am Seehafen: Mit E ins Wasser, WASD schwimmen, X raus. Daneben ist das Meer zum Baden!'],
  family:[86,112,0,'👨‍👩‍👧‍👦 Deine Familie ist im Haus: E = reden, F = sie folgen dir / bleiben hier.'],
  airport:[372,168,-Math.PI/4,'Flughafen: Das Startflugzeug steht auf der Bahn. E einsteigen, W Schub, ↑ abheben.'],
- tennis:[-90,107,Math.PI,'🎾 Tennisplatz in der Stadt! E am Eingang = gegen Tamara spielen. Nordwand: die besten Spieler aller Zeiten – mit TAMARA in Gold!'],
+ tennis:[-90,107,Math.PI,'🎾 Tennisplatz in der Stadt! E am Eingang = gegen den Tennis-Bot spielen. 🌐 Multiplayer: L = Chat & Sprechen!'],
  prison:[-196,-60,-Math.PI/2,'🔒 Gefängnis: Zellen, Wächter und ein großes Tor. Wer ein Auto klaut und erwischt wird, landet hier – lebenslang!'],
  city:[34,34,Math.PI/4,'Stadt: Häuser, Geschäfte, Straßen und Autos.']
 };
@@ -2191,7 +2192,7 @@ const TASKS=[
  {id:'prison-duschen',icon:'🚿',name:'Dusche im Gefängnis (E bei den Duschen)',reward:60,check:()=>(save.stats.prisonShower||0)>=1},
  {id:'prison-besuch',icon:'👨‍👩‍👧',name:'Sprich im Besuchsraum durchs Glas (E)',reward:80,check:()=>(save.stats.prisonVisit||0)>=1},
  {id:'prison-basketball',icon:'🏀',name:'Wirf einen Korb beim Basketball im Gefängnis-Hof (E am Platz)',reward:80,check:()=>(save.stats.basketball||0)>=1,prog:()=>Math.min(1,save.stats.basketball||0)+' / 1 Korb'},
- {id:'tennis-point',icon:'🎾',name:'Gewinne einen Punkt gegen Tamara auf dem Tennisplatz in der Stadt (E am Eingang)',reward:80,check:()=>(save.stats.tennis||0)>=1,prog:()=>Math.min(1,save.stats.tennis||0)+' / 1 Punkt'},
+ {id:'tennis-point',icon:'🎾',name:'Gewinne einen Punkt gegen Tennis-Bot auf dem Tennisplatz in der Stadt (E am Eingang)',reward:80,check:()=>(save.stats.tennis||0)>=1,prog:()=>Math.min(1,save.stats.tennis||0)+' / 1 Punkt'},
  {id:'prison-escape',icon:'🔑',name:'Brich aus dem Gefängnis aus: Wächter-Schlüssel nehmen (E am Gitter) und durchs Tor raus!',reward:250,check:()=>(save.stats.prison||0)>=1}
 ];
 function renderTasks(){
@@ -4133,13 +4134,13 @@ window.__vrBasketballPrompt=function(){
 };
 
 
-/* ===== Tennisplatz in der Stadt: gegen Tamara + Wand der Besten =====
-   Stadtblock x -110..-70, z 76..104 (statt Haus). Nordwand = Wand der
-   besten Spieler aller Zeiten, TAMARA gross in Gold. Spielbar: E am
+/* ===== Tennisplatz in der Stadt: gegen den Tennis-Bot =====
+   Stadtblock x -110..-70, z 76..104 (statt Haus). Spielbar: E am
    Eingang, WASD laufen, E/Leertaste schlagen, erster mit 5 Punkten gewinnt. */
+
 const TN_COURT={cx:-90,cz:90,x1:-106,x2:-74,z1:82,z2:98,netX:-90};
 const tn={active:false,score:0,opp:0,rally:0,state:'idle',timer:0,swing:0,
-  ballT:0,ballDur:1,ballFrom:null,ballTo:null,ball:null,tamara:null,fans:[]};
+  ballT:0,ballDur:1,ballFrom:null,ballTo:null,ball:null,bot:null,fans:[]};
 window.__vrTennis=tn;
 function makeRacket(color){
   const g=new THREE.Group();
@@ -4174,32 +4175,12 @@ playerRacket.visible=false;player.add(playerRacket);tn.playerRacket=playerRacket
   [80.4,99.6].forEach(z=>{cyl(world,.09,.11,1.35,MAT.dark,TN_COURT.netX,.67,z,10);
     collide(TN_COURT.netX,z,.6,.6);});
   collide(TN_COURT.netX,cz,.5,19);
-  /* --- Wand der besten Spieler aller Zeiten (Nordwand) --- */
-  box(world,38,8,1,M(0x1e3a5f,{map:TEX.brick}),cx,4,77);
-  box(world,39,.7,1.5,MAT.gold,cx,8.3,77);
-  collide(cx,77,38.5,1.4);
-  const wc=document.createElement('canvas');wc.width=1536;wc.height=320;
-  const g=wc.getContext('2d');
-  const grad=g.createLinearGradient(0,0,0,320);
-  grad.addColorStop(0,'#12355b');grad.addColorStop(1,'#0b2440');
-  g.fillStyle=grad;g.fillRect(0,0,1536,320);
-  g.strokeStyle='#fbbf24';g.lineWidth=10;g.strokeRect(12,12,1512,296);
-  g.textAlign='center';g.fillStyle='#ffffff';
-  g.font='900 52px Arial';
-  g.fillText('🏆 WAND DER BESTEN SPIELER ALLER ZEITEN 🏆',768,64);
-  g.fillStyle='#fbbf24';g.font='900 96px Arial';
-  g.fillText('⭐ TAMARA ⭐',768,162);
-  g.fillStyle='#ffffff';g.font='800 40px Arial';
-  g.fillText('Novak Djokovic · Serena Williams · Roger Federer · Rafael Nadal',768,222);
-  g.fillText('Steffi Graf · Margaret Court · Pete Sampras · Chris Evert',768,268);
-  g.font='700 34px Arial';g.fillStyle='#bfdbfe';
-  g.fillText('Martina Navratilova · Boris Becker · Angelique Kerber · Carlos Alcaraz',768,306);
-  const wallTex=new THREE.CanvasTexture(wc);
-  const wallFace=new THREE.Mesh(new THREE.PlaneGeometry(37,7.7),
-    new THREE.MeshBasicMaterial({map:wallTex}));
-  wallFace.position.set(cx,4,77.56);world.add(wallFace);
-  // Goldene Namens-Schilder unter der Wand
-  sign(world,'⭐ TAMARA',9,1.5,cx,1.15,77.8,0,'#92400e','#fde68a');
+  /* Nordseite: einfacher Zaun + Schild (einfacher Zaun) */
+  box(world,38,3,.18,M(0x14532d,{transparent:true,opacity:.38,roughness:.7}),cx,1.5,77);
+  box(world,38,.16,.3,MAT.dark,cx,3.08,77);
+  for(let i=0;i<=8;i++)cyl(world,.06,.06,3.2,MAT.dark,cx-19+i*4.75,1.6,77,8);
+  collide(cx,77,38.5,.6);
+  sign(world,'🎾 TENNISPLATZ',13,1.8,cx,2.1,77.35,0,'#14532d','#ffffff');
   // Zaun rundherum, Eingang Sueden (Luecke x -94..-86)
   const fenceMat=M(0x14532d,{transparent:true,opacity:.38,roughness:.7});
   function fence(x,z,w,d){
@@ -4212,8 +4193,7 @@ playerRacket.visible=false;player.add(playerRacket);tn.playerRacket=playerRacket
   }
   fence(-102,104,16,.15);fence(-78,104,16,.15);       // Sueden mit Eingang
   fence(-110,90.5,.15,27);fence(-70,90.5,.15,27);     // West / Ost
-  sign(world,'🎾 TENNISPLATZ · E = GEGEN TAMARA',17,2,cx,4.1,104.4,0,'#14532d','#ffffff');
-  sign(world,'🏆 TAMARA & DIE BESTEN',14,1.7,cx,3.4,103.6,Math.PI,'#12355b','#fbbf24');
+  sign(world,'🎾 TENNISPLATZ · E = GEGEN DEN TENNIS-BOT',19,2,cx,4.1,104.4,0,'#14532d','#ffffff');
   // Schiedsrichter-Stuhl, Baenke, Flutlicht, Ballkorb
   const chair=new THREE.Group();chair.position.set(cx,0,101.8);world.add(chair);
   [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]].forEach(p=>cyl(chair,.07,.07,3.4,MAT.dark,p[0],1.7,p[1],8));
@@ -4228,13 +4208,13 @@ playerRacket.visible=false;player.add(playerRacket);tn.playerRacket=playerRacket
   for(let i=0;i<6;i++)sph(world,.24,M(0xc6e83c,{roughness:.6}),
     -104+rand(-.3,.3),.88,101+rand(-.3,.3));
   tree(-113,109,1.2);tree(-67,109,1.2);tree(-113,71,1.1);tree(-67,71,1.1);
-  /* Gegnerin Tamara (Ostseite) mit Schlaeger + Namensschild */
-  const tamara=makePerson({shirt:0xec4899,pants:0xffffff,hair:0x3b2314,
+  /* Gegnerin Tennis-Bot (Ostseite) mit Schlaeger + Namensschild */
+  const bot=makePerson({shirt:0xec4899,pants:0xffffff,hair:0x3b2314,
     cap:0xec4899,longHair:true,scale:1.02});
-  tamara.position.set(-76,0,cz);tamara.rotation.y=-Math.PI/2;
-  sign(tamara,'⭐ TAMARA',2.6,.65,0,2.85,0,0,'#92400e','#fde68a');
+  bot.position.set(-76,0,cz);bot.rotation.y=-Math.PI/2;
+  sign(bot,'🎾 TENNIS-BOT',3.1,.65,0,2.85,0,0,'#14532d','#ffffff');
   const tr=makeRacket(0xec4899);tr.position.set(.68,1.05,.3);tr.rotation.z=-.5;
-  tamara.add(tr);tn.tamara=tamara;tn.tamaraRacket=tr;
+  bot.add(tr);tn.bot=bot;tn.botRacket=tr;
   // Fans hinter dem Suedzaun
   [['Fan',0xf59e0b,-98],['Fan',0x2563eb,-90],['Fan',0x16a34a,-82]].forEach((d,i)=>{
     const fan=makePerson({shirt:d[1],pants:0x334155,hair:0x111827,cap:d[1],scale:.95});
@@ -4249,7 +4229,7 @@ playerRacket.visible=false;player.add(playerRacket);tn.playerRacket=playerRacket
   ball.position.set(-75.2,.5,cz);world.add(ball);tn.ball=ball;
 })();
 function tnMessage(){
-  return '🎾 TENNIS Du '+tn.score+' : '+tn.opp+' Tamara · Erster mit 5 Punkten gewinnt!';
+  return '🎾 TENNIS Du '+tn.score+' : '+tn.opp+' Tennis-Bot · Erster mit 5 Punkten gewinnt!';
 }
 window.__vrNearTennis=function(){
   if(state.mode!=='walk'||window.__vrPrisoner)return false;
@@ -4259,7 +4239,7 @@ window.__vrNearTennis=function(){
 };
 function tnServe(){
   tn.state='toPlayer';tn.ballT=0;
-  tn.ballFrom=new THREE.Vector3(tn.tamara.position.x-.7,1.5,tn.tamara.position.z);
+  tn.ballFrom=new THREE.Vector3(tn.bot.position.x-.7,1.5,tn.bot.position.z);
   tn.ballTo=new THREE.Vector3(rand(-104,-94),.35,rand(84.5,95.5));
   tn.ballDur=clamp(tn.ballFrom.distanceTo(tn.ballTo)/(16.5+tn.rally*.6),1.0,1.55);
 }
@@ -4269,7 +4249,7 @@ function tnPoint(playerWon){
     save.money+=10;saveGame();updateMoneyUI();
     message('🎉 PUNKT FÜR DICH! +10 € · '+tnMessage());
   }else{
-    tn.opp++;message('😅 Punkt für Tamara. Lauf zum Ball und schlag mit E! · '+tnMessage());
+    tn.opp++;message('😅 Punkt für Tennis-Bot. Lauf zum Ball und schlag mit E! · '+tnMessage());
   }
   tn.rally=0;
   if(tn.score>=5||tn.opp>=5){tn.state='end';tn.timer=1.8;}
@@ -4284,16 +4264,16 @@ window.__vrStartTennis=function(){
   state.pos.set(-103,0,TN_COURT.cz);state.heading=Math.PI/2;state.yaw=0;state.velY=0;
   player.visible=true;player.rotation.set(0,Math.PI/2,0);
   playerRacket.visible=true;
-  tn.tamara.position.set(-76,0,TN_COURT.cz);tn.tamara.rotation.y=-Math.PI/2;
+  tn.bot.position.set(-76,0,TN_COURT.cz);tn.bot.rotation.y=-Math.PI/2;
   updateModeLabel();
-  message('🎾 TENNIS gegen TAMARA! WASD laufen, E/Leertaste schlagen, wenn der Ball nah ist. Erster mit 5 Punkten gewinnt (+100 €). X = aufhören.');
+  message('🎾 TENNIS gegen TENNIS-BOT! WASD laufen, E/Leertaste schlagen, wenn der Ball nah ist. Erster mit 5 Punkten gewinnt (+100 €). X = aufhören.');
   return true;
 };
 window.__vrTennisHit=function(){
   if(state.mode!=='tennis'||!tn.active)return;
   tn.swing=.35;
   if(tn.state!=='toPlayer'){
-    message('🎾 Warte, bis Tamara den Ball zu dir schlägt … '+tnMessage());return;
+    message('🎾 Warte, bis Tennis-Bot den Ball zu dir schlägt … '+tnMessage());return;
   }
   const d=Math.hypot(tn.ball.position.x-state.pos.x,tn.ball.position.z-state.pos.z);
   if(d>4.4||tn.ballT<.25){
@@ -4302,9 +4282,9 @@ window.__vrTennisHit=function(){
   }
   const quality=clamp(1-d/4.4,0,1);
   tn.rally++;
-  tn.state='toTamara';tn.ballT=0;
+  tn.state='toBot';tn.ballT=0;
   tn.ballFrom=tn.ball.position.clone();
-  const corner=tn.tamara.position.z<TN_COURT.cz?rand(93,96):rand(84,87);
+  const corner=tn.bot.position.z<TN_COURT.cz?rand(93,96):rand(84,87);
   tn.ballTo=new THREE.Vector3(rand(-84,-75.5),.35,
     quality>.55?corner:rand(85,95));
   tn.ballDur=clamp(tn.ballFrom.distanceTo(tn.ballTo)/(20+quality*9),.7,1.25);
@@ -4322,11 +4302,11 @@ window.__vrExitTennis=function(){
   player.rotation.set(0,Math.PI,0);
   if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=0);
   if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=0);
-  tn.tamara.position.set(-76,0,TN_COURT.cz);tn.tamara.rotation.y=-Math.PI/2;
-  message('🎾 Tennis vorbei: Du '+tn.score+' : '+tn.opp+' Tamara'+
-    (tn.score>=5?' – GEWONNEN gegen Tamara! +100 € 🏆':
+  tn.bot.position.set(-76,0,TN_COURT.cz);tn.bot.rotation.y=-Math.PI/2;
+  message('🎾 Tennis vorbei: Du '+tn.score+' : '+tn.opp+' Tennis-Bot'+
+    (tn.score>=5?' – GEWONNEN gegen Tennis-Bot! +100 € 🏆':
      won?' – Du führst! Nochmal mit E am Platz.':
-     ' – Tamara gewinnt. Nochmal mit E versuchen!'));
+     ' – Tennis-Bot gewinnt. Nochmal mit E versuchen!'));
   updateModeLabel();
 };
 window.__vrUpdateTennis=function(dt){
@@ -4337,13 +4317,13 @@ window.__vrUpdateTennis=function(dt){
       a.rotation.x=-2.4+Math.sin(elapsed*5+f.phase+k*2)*.5);
   });
   if(!tn.active){
-    // Tamara prellt den Ball und wartet auf ein Spiel
-    tn.tamara.position.set(-76,0,TN_COURT.cz+Math.sin(elapsed*.7)*2.5);
-    tn.tamara.rotation.y=-Math.PI/2;
-    if(tn.tamara.userData.arms)tn.tamara.userData.arms[1].rotation.x=
+    // Tennis-Bot prellt den Ball und wartet auf ein Spiel
+    tn.bot.position.set(-76,0,TN_COURT.cz+Math.sin(elapsed*.7)*2.5);
+    tn.bot.rotation.y=-Math.PI/2;
+    if(tn.bot.userData.arms)tn.bot.userData.arms[1].rotation.x=
       -.8+Math.sin(elapsed*5.5)*.35;
-    tn.ball.position.set(tn.tamara.position.x-.75,
-      .3+Math.abs(Math.sin(elapsed*5.5))*.85,tn.tamara.position.z);
+    tn.ball.position.set(tn.bot.position.x-.75,
+      .3+Math.abs(Math.sin(elapsed*5.5))*.85,tn.bot.position.z);
     tn.ball.rotation.x+=dt*5;
     return 0;
   }
@@ -4367,27 +4347,27 @@ window.__vrUpdateTennis=function(dt){
   if(player.userData.arms)
     player.userData.arms[1].rotation.x=tn.swing>0?-2.2+tn.swing*4:-.65;
   playerRacket.rotation.z=tn.swing>0?-1.7+tn.swing*3.4:-.5;
-  // Tamara: zum Ball laufen (beim Rueckschlag) oder zur Mitte zurueck
-  if(tn.state==='toTamara'&&tn.ballTo){
-    moveToward(tn.tamara,tn.ballTo.x,tn.ballTo.z,
+  // Tennis-Bot: zum Ball laufen (beim Rueckschlag) oder zur Mitte zurueck
+  if(tn.state==='toBot'&&tn.ballTo){
+    moveToward(tn.bot,tn.ballTo.x,tn.ballTo.z,
       Math.min(8.2,5.7+tn.rally*.3),dt);
   }else if(tn.state==='serveWait'||tn.state==='end'){
-    moveToward(tn.tamara,-76,TN_COURT.cz,4.5,dt);
+    moveToward(tn.bot,-76,TN_COURT.cz,4.5,dt);
   }
-  tn.tamara.rotation.y=-Math.PI/2;
-  if(tn.tamara.userData.arms)
-    tn.tamara.userData.arms[1].rotation.x=
+  tn.bot.rotation.y=-Math.PI/2;
+  if(tn.bot.userData.arms)
+    tn.bot.userData.arms[1].rotation.x=
       (tn.state==='serveWait'&&tn.timer<.45)?-2.3:-.65;
   // Ball-Zustaende
   if(tn.state==='serveWait'||tn.state==='end'){
-    tn.ball.position.set(tn.tamara.position.x-.75,
-      .3+Math.abs(Math.sin(elapsed*6))*.8,tn.tamara.position.z);
+    tn.ball.position.set(tn.bot.position.x-.75,
+      .3+Math.abs(Math.sin(elapsed*6))*.8,tn.bot.position.z);
     tn.timer-=dt;
     if(tn.timer<=0){
       if(tn.state==='end')window.__vrExitTennis();
       else tnServe();
     }
-  }else if(tn.state==='toPlayer'||tn.state==='toTamara'){
+  }else if(tn.state==='toPlayer'||tn.state==='toBot'){
     tn.ballT+=dt/tn.ballDur;
     const t=Math.min(1,tn.ballT);
     tn.ball.position.lerpVectors(tn.ballFrom,tn.ballTo,t);
@@ -4397,11 +4377,11 @@ window.__vrUpdateTennis=function(dt){
       if(tn.state==='toPlayer'){
         tnPoint(false); // Ball nicht getroffen
       }else{
-        const d=Math.hypot(tn.tamara.position.x-tn.ballTo.x,
-          tn.tamara.position.z-tn.ballTo.z);
+        const d=Math.hypot(tn.bot.position.x-tn.ballTo.x,
+          tn.bot.position.z-tn.ballTo.z);
         if(d<2.5){
           tn.rally++;
-          message('🎾 Tamara schlägt zurück! Lauf zum Ball + E! · '+tnMessage());
+          message('🎾 Tennis-Bot schlägt zurück! Lauf zum Ball + E! · '+tnMessage());
           tnServe();
         }else tnPoint(true);
       }
@@ -4412,9 +4392,9 @@ window.__vrUpdateTennis=function(dt){
 window.__vrTennisPrompt=function(){
   if(state.mode!=='tennis')return '';
   const hint=tn.state==='toPlayer'?'🏃 Ball kommt! Lauf hin + E schlagen!':
-    tn.state==='toTamara'?'👀 Tamara läuft zum Ball …':
-    tn.state==='serveWait'?'🎾 Tamara schlägt gleich auf …':'';
-  return '🎾 Du '+tn.score+':'+tn.opp+' Tamara · WASD laufen · E/Leertaste schlagen · X aufhören · '+hint;
+    tn.state==='toBot'?'👀 Tennis-Bot läuft zum Ball …':
+    tn.state==='serveWait'?'🎾 Tennis-Bot schlägt gleich auf …':'';
+  return '🎾 Du '+tn.score+':'+tn.opp+' Tennis-Bot · WASD laufen · E/Leertaste schlagen · X aufhören · '+hint;
 };
 
 
@@ -4948,7 +4928,7 @@ window.__vrActivityPrompt=function(){
   if(state.mode!=='walk')return '';
   if(window.__vrPrisonPrompt&&window.__vrPrisonPrompt())return window.__vrPrisonPrompt();
   const parts=[];
-  if(window.__vrNearTennis&&window.__vrNearTennis())parts.push('E – 🎾 Tennis gegen Tamara spielen · Wand der Besten ansehen');
+  if(window.__vrNearTennis&&window.__vrNearTennis())parts.push('E – 🎾 Tennis gegen den Tennis-Bot spielen');
   else if(nearBillard())parts.push('E – 🎱 Billard spielen');
   else{
     const zone=nearestSwimZone();
@@ -5105,6 +5085,340 @@ function drawMinimap(){
   g.fillStyle='#fff';g.strokeStyle='#111827';g.beginPath();
   g.moveTo(0,-7);g.lineTo(5,6);g.lineTo(-5,6);g.closePath();g.fill();g.stroke();g.restore();
 }
+
+/* ===== MULTIPLAYER: alle sehen sich, L = Chat & Sprechen =====
+   Verbindung zum eigenen Server (/ws, WebSocket). Gesendet werden Name,
+   Look, Position/Modus/Fahrzeug (10x/s). Andere Spieler erscheinen als
+   Figuren mit Namensschild + Sprechblase, im Fahrzeug als Auto/Flugzeug/Boot.
+   L oeffnet den Chat (Text), 🎤-Knopf = Voice-Chat per WebRTC (Mikrofon
+   nur nach ausdruecklichem Klick + Erlaubnis). */
+(function multiplayer(){
+const MP={ws:null,id:null,connected:false,started:false,peers:new Map(),
+  sendTimer:0,lookTimer:0,reconnectTimer:0,voiceOn:false,micStream:null,pcs:new Map()};
+window.__vrMultiplayer=MP;
+const hexInt=h=>parseInt(String(h||'#2563eb').slice(1),16)||0x2563eb;
+function myLook(){
+  return save.look||{skin:'#f2c49b',hairColor:'#4a2c14',hair:'cap',shirt:'#2563eb',
+    cap:'#dc2626',pants:'#1f2937',shoes:'#ffffff'};
+}
+function myState(){
+  const v=state.vehicle;
+  const inVehicle=v&&(state.mode==='car'||state.mode==='plane'||state.mode==='boat'||state.mode==='arrest');
+  const pos=inVehicle?v.position:state.pos;
+  const heading=inVehicle?(v.userData.heading||0):state.heading;
+  const moving=inVehicle?Math.abs(v.userData.speed||0)>.5
+    :!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
+  let vcolor='#2563eb';
+  if(inVehicle&&typeof v.userData.color==='number')
+    vcolor='#'+v.userData.color.toString(16).padStart(6,'0');
+  return{x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),
+    h:+heading.toFixed(3),mode:state.mode,moving:moving,
+    vehicle:inVehicle?(v.userData.name||''):'' ,vcolor:vcolor};
+}
+function wsSend(obj){
+  if(MP.ws&&MP.ws.readyState===1)MP.ws.send(JSON.stringify(obj));
+}
+function chatLog(html,sys){
+  const log=$('chatLog');if(!log)return;
+  const div=document.createElement('div');
+  div.className='chatLine'+(sys?' chatSys':'');
+  div.innerHTML=html;log.appendChild(div);
+  while(log.children.length>80)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setOnline(n){
+  const c=$('onlineCount');if(c)c.textContent=n;
+  const co=$('chatOnline');if(co)co.textContent='🌐 '+n+' online';
+  const st=$('chatStatus');
+  if(st)st.textContent=MP.connected
+    ?('🌐 Verbunden! '+(n>1?(n-1)+' andere Spieler sind in deiner Welt – ihr seht euch gegenseitig! 🎉'
+      :'Noch bist du allein – schick den Link an Freunde, dann seht ihr euch hier!'))
+    :'Verbinde mit der Welt …';
+}
+/* --- Andere Spieler: Figur + Namensschild/Sprechblase + Fahrzeug --- */
+function drawLabel(peer,text){
+  const g=peer.labelCtx,W=512,H=190;g.clearRect(0,0,W,H);
+  if(text){
+    g.fillStyle='rgba(255,255,255,.97)';g.strokeStyle='#0f172a';g.lineWidth=5;
+    const r=32,x=26,y=6,w=W-52,h=104;
+    g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
+    g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    g.lineTo(x+w/2+22,y+h);g.lineTo(x+w/2,y+h+28);g.lineTo(x+w/2-22,y+h);
+    g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
+    g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#111827';g.font='800 33px Arial';g.textAlign='center';
+    const words=String(text).split(' ');let line='',lines=[];
+    words.forEach(word=>{
+      if((line+' '+word).trim().length>24){lines.push(line.trim());line=word;}
+      else line+=' '+word;});
+    if(line.trim())lines.push(line.trim());
+    lines.slice(0,2).forEach((ln,i)=>g.fillText(ln,W/2,50+i*40));
+  }
+  g.fillStyle=peer.voice?'#dc2626':'#14532d';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(W/2-150,142,300,42,21);else g.rect(W/2-150,142,300,42);
+  g.fill();
+  g.fillStyle='#fff';g.font='900 28px Arial';g.textAlign='center';
+  g.fillText((peer.voice?'🎤 ':'👤 ')+peer.name,W/2,172);
+  peer.labelTex.needsUpdate=true;
+}
+function makeVehicleProxy(kind,colorHex){
+  const g=new THREE.Group();const paint=M(hexInt(colorHex),{roughness:.3,metalness:.4});
+  if(kind==='plane'){
+    const body=cyl(g,.9,.9,11,paint,0,1.6,0,14);body.rotation.x=Math.PI/2;
+    sph(g,.9,paint,0,1.6,5.4);
+    box(g,13,.22,2.2,paint,0,1.5,.4);               // Tragflaechen
+    box(g,4.6,.18,1.4,paint,0,2.5,-5.2);            // Hoehenleitwerk
+    box(g,.2,2.2,1.6,paint,0,3.1,-5.2);             // Seitenleitwerk
+    box(g,1.5,.8,2.4,MAT.glass,0,2.35,2.6);
+  }else if(kind==='boat'){
+    box(g,3.4,1.2,10,paint,0,.7,0);
+    box(g,2.8,1.5,3.4,MAT.white,0,1.9,-.6);
+    box(g,2.9,.7,3.5,MAT.glass,0,2.3,-.6);
+    cyl(g,.09,.09,4.6,MAT.dark,0,4.2,1.6,8);
+  }else{ /* car / arrest */
+    box(g,1.95,.75,4.7,paint,0,.62,0);
+    box(g,1.65,.7,2.3,MAT.glass,0,1.28,-.1);
+    box(g,1.72,.14,2.4,paint,0,1.68,-.1);
+    [[-.85,1.55],[.85,1.55],[-.85,-1.55],[.85,-1.55]].forEach(p=>{
+      const w=cyl(g,.42,.42,.3,MAT.tire,p[0],.42,p[1],16);w.rotation.z=Math.PI/2;});
+    box(g,1.3,.2,.12,MAT.warmWindow,0,.78,2.38);
+  }
+  world.add(g);return g;
+}
+function addPeer(data){
+  if(!data||data.id===MP.id||MP.peers.has(data.id))return;
+  const look=data.look||{};
+  const mesh=makePerson({shirt:hexInt(look.shirt),pants:hexInt(look.pants),
+    skin:hexInt(look.skin),hair:hexInt(look.hairColor),cap:hexInt(look.cap),
+    longHair:look.hair==='long',scale:1});
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=190;
+  const labelTex=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true,depthTest:false}));
+  sprite.scale.set(4.9,1.82,1);sprite.position.y=3.25;mesh.add(sprite);
+  const st=data.state||{x:0,y:0,z:17,h:Math.PI,mode:'walk'};
+  const peer={id:data.id,name:data.name||'Spieler',look:look,mesh:mesh,
+    labelCtx:canvas.getContext('2d'),labelTex:labelTex,sprite:sprite,voice:!!data.voice,
+    target:new THREE.Vector3(st.x,st.y,st.z),heading:st.h||0,mode:st.mode||'walk',
+    moving:!!st.moving,vehicleName:st.vehicle||'',vcolor:st.vcolor||'#2563eb',
+    proxy:null,proxyKind:'',phase:Math.random()*6,bubbleTimer:0};
+  mesh.position.copy(peer.target);mesh.rotation.y=peer.heading;
+  MP.peers.set(peer.id,peer);drawLabel(peer,'');
+  chatLog('👋 <b>'+esc(peer.name)+'</b> ist in der Welt!',true);
+  if(MP.voiceOn&&MP.id<peer.id)startPeerConnection(peer.id,true);
+}
+function removePeer(id){
+  const peer=MP.peers.get(id);if(!peer)return;
+  world.remove(peer.mesh);
+  if(peer.proxy)world.remove(peer.proxy);
+  closePeerConnection(id);
+  MP.peers.delete(id);
+  chatLog('👋 <b>'+esc(peer.name)+'</b> hat die Welt verlassen.',true);
+}
+function applyPeerState(peer,st){
+  if(!st)return;
+  peer.target.set(st.x,st.y,st.z);peer.heading=st.h;
+  peer.mode=st.mode;peer.moving=!!st.moving;
+  peer.vehicleName=st.vehicle||'';peer.vcolor=st.vcolor||'#2563eb';
+}
+function updatePeers(dt){
+  MP.peers.forEach(peer=>{
+    const inVehicle=['car','plane','boat','arrest'].includes(peer.mode);
+    const kind=peer.mode==='arrest'?'car':peer.mode;
+    if(inVehicle&&(!peer.proxy||peer.proxyKind!==kind)){
+      if(peer.proxy)world.remove(peer.proxy);
+      peer.proxy=makeVehicleProxy(kind,peer.vcolor);peer.proxyKind=kind;
+      peer.proxy.position.copy(peer.target);
+    }
+    if(peer.proxy)peer.proxy.visible=inVehicle;
+    peer.mesh.visible=!inVehicle;
+    const obj=inVehicle?peer.proxy:peer.mesh;
+    if(!obj)return;
+    const dist=obj.position.distanceTo(peer.target);
+    if(dist>60)obj.position.copy(peer.target);       // Schnellreise: springen
+    else obj.position.lerp(peer.target,Math.min(1,dt*8));
+    obj.rotation.y=angleLerp(obj.rotation.y,peer.heading,dt*8);
+    if(!inVehicle){
+      peer.mesh.rotation.x=peer.mode==='swim'?-1.1:0;
+      peer.phase+=dt*(peer.moving?11:2);
+      const swing=peer.moving?Math.sin(peer.phase)*.65:0;
+      if(peer.mesh.userData.legs){
+        peer.mesh.userData.legs[0].rotation.x=swing;
+        peer.mesh.userData.legs[1].rotation.x=-swing;}
+      if(peer.mesh.userData.arms){
+        peer.mesh.userData.arms[0].rotation.x=-swing*.8;
+        peer.mesh.userData.arms[1].rotation.x=swing*.8;}
+      peer.mesh.position.y=obj.position.y+(peer.moving?Math.abs(Math.sin(peer.phase))*.07:0);
+    }
+    if(peer.bubbleTimer>0){peer.bubbleTimer-=dt;
+      if(peer.bubbleTimer<=0)drawLabel(peer,'');}
+  });
+}
+/* --- Voice-Chat (WebRTC, Mikrofon nur nach Klick) --- */
+function closePeerConnection(id){
+  const pc=MP.pcs.get(id);
+  if(pc){try{pc.close();}catch(e){}MP.pcs.delete(id);}
+  const audio=document.getElementById('vrVoice-'+id);
+  if(audio)audio.remove();
+}
+function startPeerConnection(id,initiator){
+  if(!MP.voiceOn||!MP.micStream||MP.pcs.has(id)||typeof RTCPeerConnection==='undefined')return;
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  MP.pcs.set(id,pc);
+  MP.micStream.getTracks().forEach(t=>pc.addTrack(t,MP.micStream));
+  pc.onicecandidate=e=>{if(e.candidate)wsSend({t:'rtc',to:id,data:{ice:e.candidate}});};
+  pc.ontrack=e=>{
+    let audio=document.getElementById('vrVoice-'+id);
+    if(!audio){audio=document.createElement('audio');audio.id='vrVoice-'+id;
+      audio.autoplay=true;document.body.appendChild(audio);}
+    audio.srcObject=e.streams[0];
+  };
+  if(initiator){
+    pc.createOffer().then(o=>pc.setLocalDescription(o))
+      .then(()=>wsSend({t:'rtc',to:id,data:{sdp:pc.localDescription}}))
+      .catch(()=>{});
+  }
+}
+function handleRtc(from,data){
+  if(!MP.voiceOn||!MP.micStream)return;
+  if(!MP.pcs.has(from))startPeerConnection(from,false);
+  const pc=MP.pcs.get(from);if(!pc)return;
+  if(data.sdp){
+    pc.setRemoteDescription(data.sdp).then(()=>{
+      if(data.sdp.type==='offer')
+        return pc.createAnswer().then(a=>pc.setLocalDescription(a))
+          .then(()=>wsSend({t:'rtc',to:from,data:{sdp:pc.localDescription}}));
+    }).catch(()=>{});
+  }else if(data.ice){
+    pc.addIceCandidate(data.ice).catch(()=>{});
+  }
+}
+function setVoice(on){
+  const btn=$('voiceBtn');
+  if(on){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      chatLog('🎤 Voice geht in diesem Browser nicht – Text-Chat geht aber!',true);return;}
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      MP.micStream=stream;MP.voiceOn=true;
+      if(btn){btn.textContent='🔴 Voice-Chat AN – nochmal drücken = stumm';btn.classList.add('on');}
+      wsSend({t:'voice',on:true});
+      chatLog('🎤 Du sprichst jetzt! Andere mit 🎤 hören dich.',true);
+      MP.peers.forEach(peer=>{if(MP.id<peer.id)startPeerConnection(peer.id,true);});
+    }).catch(()=>{
+      chatLog('🎤 Mikrofon nicht erlaubt. Erlaube es im Browser, dann nochmal drücken.',true);});
+  }else{
+    MP.voiceOn=false;
+    if(MP.micStream){MP.micStream.getTracks().forEach(t=>t.stop());MP.micStream=null;}
+    [...MP.pcs.keys()].forEach(closePeerConnection);
+    if(btn){btn.textContent='🎤 Voice-Chat an (sprechen)';btn.classList.remove('on');}
+    wsSend({t:'voice',on:false});
+    chatLog('🔇 Voice-Chat aus.',true);
+  }
+}
+/* --- Verbindung --- */
+function connect(){
+  if(MP.ws&&(MP.ws.readyState===0||MP.ws.readyState===1))return;
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  let ws;
+  try{ws=new WebSocket(proto+'//'+location.host+'/ws');}
+  catch(e){MP.reconnectTimer=4;return;}
+  MP.ws=ws;
+  ws.onopen=()=>{
+    MP.connected=true;
+    wsSend({t:'hello',name:currentProfile.name,look:myLook(),state:myState()});
+    setOnline(MP.peers.size+1);
+  };
+  ws.onmessage=ev=>{
+    let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m.t==='welcome'){
+      MP.id=m.id;
+      (m.players||[]).forEach(addPeer);
+      setOnline(MP.peers.size+1);
+      if(MP.peers.size)message('🌐 Multiplayer: '+MP.peers.size+' andere Spieler sind in deiner Welt! L = 💬 Chat & Sprechen.');
+    }else if(m.t==='join'){addPeer(m.player);setOnline(MP.peers.size+1);
+      message('👋 '+m.player.name+' ist in der Welt! Ihr seht euch gegenseitig. L = Chat.');}
+    else if(m.t==='leave'){removePeer(m.id);setOnline(MP.peers.size+1);}
+    else if(m.t==='count'){setOnline(m.count);}
+    else if(m.t==='state'){const peer=MP.peers.get(m.id);if(peer)applyPeerState(peer,m.state);}
+    else if(m.t==='look'){const peer=MP.peers.get(m.id);
+      if(peer&&JSON.stringify(peer.look)!==JSON.stringify(m.look)){
+        peer.look=m.look;
+        const lk=m.look||{};
+        const mesh=makePerson({shirt:hexInt(lk.shirt),pants:hexInt(lk.pants),
+          skin:hexInt(lk.skin),hair:hexInt(lk.hairColor),cap:hexInt(lk.cap),
+          longHair:lk.hair==='long',scale:1});
+        mesh.position.copy(peer.mesh.position);mesh.rotation.copy(peer.mesh.rotation);
+        mesh.visible=peer.mesh.visible;
+        peer.mesh.remove(peer.sprite);mesh.add(peer.sprite);
+        world.remove(peer.mesh);peer.mesh=mesh;drawLabel(peer,'');}}
+    else if(m.t==='voice'){const peer=MP.peers.get(m.id);
+      if(peer){peer.voice=!!m.on;drawLabel(peer,'');
+        if(m.on&&MP.voiceOn&&MP.id<m.id)startPeerConnection(m.id,true);
+        chatLog((m.on?'🎤 ':'🔇 ')+'<b>'+esc(peer.name)+'</b> '+(m.on?'spricht jetzt (Voice an).':'ist stumm.'),true);}}
+    else if(m.t==='rtc'){handleRtc(m.from,m.data);}
+    else if(m.t==='chat'){
+      chatLog('<span class="chatName">'+esc(m.name)+':</span> '+esc(m.text));
+      const peer=MP.peers.get(m.id);
+      if(peer){drawLabel(peer,m.text);peer.bubbleTimer=6;}
+      else if(m.id===MP.id)message('💬 Du: '+m.text);
+      if(!$('chatPanel').classList.contains('open')&&m.id!==MP.id)
+        message('💬 '+m.name+': '+m.text+'  (L = antworten)');
+    }
+  };
+  ws.onclose=()=>{
+    MP.connected=false;MP.ws=null;MP.id=null;
+    [...MP.peers.keys()].forEach(removePeer);
+    setOnline(1);
+    if(state.started)MP.reconnectTimer=4;
+  };
+  ws.onerror=()=>{try{ws.close();}catch(e){}};
+}
+/* --- Chat-Fenster (L) --- */
+function toggleChat(show){
+  const p=$('chatPanel');if(!p)return;
+  const open=show===undefined?!p.classList.contains('open'):show;
+  p.classList.toggle('open',open);window.__vrChatOpen=open;
+  if(open){setOnline(MP.peers.size+1);
+    const input=$('chatInput');if(input)setTimeout(()=>input.focus(),60);}
+}
+window.__vrToggleChat=toggleChat;
+function sendChat(){
+  const input=$('chatInput');if(!input)return;
+  const text=input.value.trim();if(!text)return;
+  if(!MP.connected){chatLog('🌐 Noch nicht verbunden – kurz warten …',true);return;}
+  wsSend({t:'chat',text:text});input.value='';input.focus();
+}
+const chatBtn=$('chatBtn');if(chatBtn)chatBtn.addEventListener('click',()=>toggleChat());
+const chatClose=$('chatClose');if(chatClose)chatClose.addEventListener('click',()=>toggleChat(false));
+const chatSend=$('chatSend');if(chatSend)chatSend.addEventListener('click',sendChat);
+const chatInput=$('chatInput');
+if(chatInput)chatInput.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Enter')sendChat();
+  if(e.key==='Escape')toggleChat(false);
+});
+const voiceBtn=$('voiceBtn');
+if(voiceBtn)voiceBtn.addEventListener('click',()=>setVoice(!MP.voiceOn));
+const tChat=$('tChat');
+if(tChat)tChat.addEventListener('click',e=>{e.preventDefault();toggleChat();});
+/* --- Pro Frame: verbinden, Position senden, andere bewegen --- */
+window.__vrUpdateMultiplayer=function(dt){
+  if(state.started&&!MP.connected){
+    MP.reconnectTimer-=dt;
+    if(MP.reconnectTimer<=0){MP.reconnectTimer=4;connect();}
+  }
+  if(MP.connected&&state.started){
+    MP.sendTimer-=dt;
+    if(MP.sendTimer<=0){MP.sendTimer=.1;wsSend({t:'state',state:myState()});}
+    MP.lookTimer-=dt;
+    if(MP.lookTimer<=0){MP.lookTimer=5;wsSend({t:'look',look:myLook()});}
+  }
+  updatePeers(dt);
+};
+setOnline(1);
+})();
+
 let __frameEMA=16,__frameCount=0,__lastFrameMs=performance.now(),__hudMs=0;
 function animate(){
   requestAnimationFrame(animate);
@@ -5122,6 +5436,7 @@ function animate(){
   __lastFrameMs=nowMs;
   let kmh=0;
   if(window.__vrUpdatePlayTime)window.__vrUpdatePlayTime(dt);
+  if(window.__vrUpdateMultiplayer)window.__vrUpdateMultiplayer(dt);
   if(state.started&&!state.timeLocked){
     if(state.mode==='walk')kmh=updateWalk(dt);
     else if(state.mode==='billard')kmh=window.__vrUpdateBillard?window.__vrUpdateBillard(dt):0;
@@ -5207,7 +5522,7 @@ function startGame(){
     return;}
   state.started=true;$('start').style.display='none';
   if(window.__vrUpdatePlayTime)window.__vrUpdatePlayTime(0);
-  message('👤 '+currentProfile.name+' · 💰 '+save.money+' € · WASD laufen, E einsteigen, H Anleitung, B Shop, Palast-Tür ist offen!');
+  message('👤 '+currentProfile.name+' · 💰 '+save.money+' € · 🌐 Multiplayer: Ihr seht euch in der Welt! L = 💬 Chat & Sprechen, WASD laufen, E einsteigen, H Anleitung.');
 }
 window.__vrStartGame=startGame;
 $('startBtn').addEventListener('click',startGame);
