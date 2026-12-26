@@ -5,7 +5,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
-<link rel="stylesheet" href="style.css?v=20261226b"></head><body>
+<link rel="stylesheet" href="style.css?v=20261226c"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -19,7 +19,7 @@
 <div class="hudbox profileHud"><small>👤 Profil</small><b id="profileName">slingshot_bwai</b></div>
 <div class="hudbox onlineHud"><small>🌐 Online</small><b id="onlineCount">1</b></div>
 <div class="hudbox timeHud"><small>⏱️ Spielzeit heute</small><b id="playTimeLeft">30:00</b></div>
-</div><canvas id="minimap" width="170" height="130"></canvas></div>
+</div><canvas id="minimap" width="170" height="130" title="Karte öffnen: Städte anklicken und hinreisen (Taste M)"></canvas></div>
 <div id="message">Willkommen in deiner Stadt! WASD laufen, Maus ziehen zum Umsehen, E = einsteigen.</div>
 <div id="prompt"></div>
 <aside id="panel"><h2>🌆 Deine Welt</h2>
@@ -28,7 +28,14 @@
 <button data-place="market">🏛️ Marktplatz</button><button data-place="palace">👑 Palast</button>
 <button data-place="home">🏠 Mein Haus</button><button data-place="garage">🚗 Garage</button>
 <button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="pool">🏊 Schwimmbad</button><button data-place="tennis">🎾 Tennisplatz</button><button data-place="family">👨‍👩‍👧‍👦 Familie</button><button data-place="prison">🔒 Gefängnis</button><button data-place="city">🌆 Stadt</button></div>
-<h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
+<h3>🏙️ Städte &amp; Karte</h3><div class="btnrow places">
+<button id="mapBtn">🗺️ Große Karte (M)</button>
+<button data-city="hauptstadt">🌆 Hauptstadt</button><button data-city="hauptstadt" data-house="1">🏠 Mein Haus</button>
+<button data-city="bergstadt">⛰️ Bergstadt</button><button data-city="bergstadt" data-house="1">🏠 Haus Bergstadt</button>
+<button data-city="sonnenstadt">☀️ Sonnenstadt</button><button data-city="sonnenstadt" data-house="1">🏠 Haus Sonnenstadt</button>
+<button data-city="hafenstadt">🚢 Hafenstadt</button><button data-city="hafenstadt" data-house="1">🏠 Haus Hafenstadt</button></div>
+<p class="hint">Oder <b>Minimap oben rechts anklicken</b> (oder Taste <b>M</b>): Auf der großen Karte eine <b>Stadt anklicken</b> = zum Marktplatz reisen, <b>🏠 anklicken</b> = zu deinem Haus dort. 👑 <b>slingshot_bwai</b> hat in <b>jeder Stadt</b> ein Haus!</p>
+<h3>🎥 Kamera &amp; Aktionen</h3><div class="btnrow">
 <button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
 <button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button><button id="tvBtn">📺 TV-Fernbedienung (T)</button>
 <button id="firstPersonBtn">👀 1.-Person-Ansicht (V)</button><button id="pcBtn">💻 PC im Haus (P)</button><button id="lookBtn">🧑 Look ändern (O)</button><button id="chatBtn">💬 Chat &amp; Sprechen (L)</button><button id="billardBtn">🎱 Billard spielen</button><button id="swimBtn">🏊 Baden gehen</button><button id="familyBtn">👨‍👩‍👧‍👦 Familie folgt mir (F)</button><button id="shopBtn">🛒 Shop (B)</button><button id="tasksBtn">🎯 Aufgaben & Geld verdienen</button><button id="profileBtn">👤 Profile</button><button id="helpBtn">❓ Anleitung (H)</button></div>
@@ -81,6 +88,7 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="helpText">
 <h3>▶ Start</h3><p>Profil wählen oder registrieren, dann <b>„Welt betreten“</b> klicken. <b>slingshot_bwai</b> hat schon alles: viel Geld, alle Autos, Möbel, Outfits und Extras.</p>
 <h3>🚶 Laufen & Kamera</h3><p><b>W A S D</b> laufen · <b>Shift</b> rennen · <b>Leertaste</b> springen · Maus ziehen = umsehen · Mausrad = Zoom · <b>V</b> 1.-Person-Ansicht · <b>C</b> Kamera wechseln. Tablet/Handy: große Touch-Knöpfe links/rechts (▲▼◀▶ bewegen, E Aktion, ⤒ springen/werfen, 🏃 rennen, 🚪 Q Tür, 🎥 C Kamera, X aussteigen, im Flugzeug Nase ▲▼ + G Fahrwerk), mit 2 Fingern zoomen (Pinch), 1 Finger ziehen = umsehen, ☰ Menü.</p>
+<h3>🏙️ Mehrere Städte &amp; 🗺️ Karte</h3><p>Es gibt jetzt <b>4 Städte</b>: 🌆 <b>Hauptstadt</b> (mit Palast, Flughafen, Seehafen, Gefängnis), ⛰️ <b>Bergstadt</b> im Nordwesten, ☀️ <b>Sonnenstadt</b> im Nordosten und 🚢 <b>Hafenstadt</b> im Südosten. Jede Stadt hat Straßen, Marktplatz mit Ständen, Geschäfte und einen Park – und 👑 <b>slingshot_bwai hat in jeder Stadt ein eigenes Haus</b> (goldenes Dach, Namensschild, Tür offen, innen Sofa, TV, Bett und Küche). <b>So reist du:</b> <b>Minimap oben rechts anklicken</b> oder Taste <b>M</b> drücken, dann auf der großen Karte eine <b>Stadt anklicken</b> (du landest am Marktplatz) oder auf <b>🏠</b> (du landest vor deinem Haus in dieser Stadt). Du kannst auch über die Autobahnen hinfahren oder hinfliegen. Im Gefängnis geht Reisen nicht – erst ausbrechen! 🌐 Multiplayer gilt überall: Ihr seht euch in allen Städten.</p>
 <h3>📍 Orte</h3><p>Links im Menü ist die <b>Schnellreise</b>: Marktplatz, Palast, Mein Haus, Garage, Flughafen, Seehafen, Stadt. In den <b>Palast</b> kannst du durch die große Tür reingehen: Thronsaal, Bankettsaal, Bibliothek und Schatzkammer!</p>
 <h3>🚗 Auto · ✈️ Flugzeug · ⛵ Boot</h3><p>Daneben stellen und <b>E</b> = einsteigen, <b>X</b> = aussteigen.<br>Auto: W/S Gas/Bremse, A/D lenken.<br>Flugzeug: W Schub geben, bei Tempo Pfeil ↑ Nase hoch, G Fahrwerk, C Cockpit.<br>Boot am Seehafen-Pier: W/S Gas, A/D lenken, X nur am Pier/Kai.</p>
 <h3>🏠 Dein Haus & 🚪 Türen</h3><p>Alle Haustüren öffnest und schließt du mit <b>Q</b> (davor stellen): Haustür, Schlafzimmer, Bad, oben Schlafzimmer, Bad 2, Billardzimmer, Gästezimmer, Balkontür und Garagen-Tür. Treppe links hoch in den <b>2. Stock</b> mit Zimmern und Wänden: Spielzimmer, Billardzimmer, Gästezimmer, Schlafzimmer, Bad 2, Balkon. <b>T</b> = TV-Fernbedienung. Am Schreibtisch <b>E/P</b> = PC. <b>O</b> = Look ändern.</p>
@@ -148,6 +156,16 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="btnrow"><button id="voiceBtn" type="button">🎤 Voice-Chat an (sprechen)</button></div>
 <p class="shopHint">🎤 Nur wer den Voice-Knopf drückt und das Mikrofon erlaubt, ist zu hören. Nochmal drücken = stumm. Sei nett im Chat! 🙂</p>
 </div>
+<div id="mapPanel" aria-label="Große Karte mit allen Städten">
+<div class="shopHead"><span>🗺️ Karte – Stadt anklicken &amp; hinreisen</span><button id="mapClose" title="Schließen">✕</button></div>
+<p class="shopHint">Tippe auf eine <b>Stadt</b> = zum Marktplatz reisen · Tippe auf <b>🏠</b> = zu deinem Haus in dieser Stadt (👑 slingshot_bwai hat überall ein Haus!). Weißer Pfeil = du.</p>
+<canvas id="bigMap" width="960" height="680"></canvas>
+<div class="btnrow places mapBtns">
+<button data-city="hauptstadt">🌆 Hauptstadt</button><button data-city="hauptstadt" data-house="1">🏠 Haus</button>
+<button data-city="bergstadt">⛰️ Bergstadt</button><button data-city="bergstadt" data-house="1">🏠 Haus</button>
+<button data-city="sonnenstadt">☀️ Sonnenstadt</button><button data-city="sonnenstadt" data-house="1">🏠 Haus</button>
+<button data-city="hafenstadt">🚢 Hafenstadt</button><button data-city="hafenstadt" data-house="1">🏠 Haus</button>
+</div></div>
 <div id="timeLimitPanel" role="dialog" aria-label="Zeitlimit">
 <div class="timeCard"><div class="timeIcon">⏱️</div><h2>30 Minuten sind um!</h2>
 <p>Du hast heute 30 Minuten gespielt.<br>Gib den <b>Code</b> ein, um weiterzuspielen.</p>
@@ -167,7 +185,7 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="trow"><button id="tRun" title="Rennen (halten)">🏃</button><button id="tJump" title="Springen / Werfen / Schlagen">⤒</button><button id="tAction" class="tbig" title="Aktion / Einsteigen">E</button></div>
 </div></div>
 <div id="start"><div class="startcard"><div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
-<p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein großes Haus mit 2 Stockwerken, Möbeln, Decken und TV,<br>Garage direkt daneben, Flughafen, Seehafen mit fahrbarem Boot.<br>Verdiene Geld mit Aufgaben und kaufe Autos, Möbel und Kleidung im Shop!<br>👑 <b>slingshot_bwai</b> hat schon alles! Gehe auch in den Palast rein!<br>🌐 <b>Multiplayer:</b> Ihr seht euch in der Welt und sprecht mit <b>L</b> (Chat + 🎤 Voice)!</p>
+<p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein großes Haus mit 2 Stockwerken, Möbeln, Decken und TV,<br>Garage direkt daneben, Flughafen, Seehafen mit fahrbarem Boot.<br>Verdiene Geld mit Aufgaben und kaufe Autos, Möbel und Kleidung im Shop!<br>👑 <b>slingshot_bwai</b> hat schon alles! Gehe auch in den Palast rein!<br>🏙️ <b>4 Städte:</b> Hauptstadt, Bergstadt, Sonnenstadt, Hafenstadt – Minimap anklicken (oder <b>M</b>), Stadt oder 🏠 anklicken und hinreisen! 👑 slingshot_bwai hat in jeder Stadt ein Haus.<br>🌐 <b>Multiplayer:</b> Ihr seht euch in der Welt und sprecht mit <b>L</b> (Chat + 🎤 Voice)!</p>
 <div class="startProfile">
 <div>👤 Aktives Profil: <b id="startProfileName">slingshot_bwai</b></div>
 <input id="startProfileUser" placeholder="Name" autocomplete="username">
@@ -213,4 +231,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261226b"></script></body></html>
+<script src="app.js?v=20261226c"></script></body></html>

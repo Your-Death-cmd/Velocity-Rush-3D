@@ -223,3 +223,33 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
 - Performance: PixelRatio-Cap 1.5 (große Displays 1.35) statt 2, Schatten
   1024 statt 2048, Anisotropie 2, HUD/Minimap nur 10×/s, adaptive Auflösung
   (senkt PixelRatio bei Ruckeln bis 1.0, hebt sie bei flüssigem Lauf wieder an).
+
+## Mehrere Städte, Karte & Realismus (2026-12-26, Cache `20261226c`)
+- **🏙️ 4 Städte in einer Welt**: 🌆 Hauptstadt (0,0; Palast/Flughafen/
+  Seehafen/Gefängnis), ⛰️ Bergstadt (−560,−430), ☀️ Sonnenstadt
+  (640,−430), 🚢 Hafenstadt (660,360). Jede neue Stadt: Straßennetz,
+  Marktplatz mit Brunnen + Ständen, Geschäfte, Park mit Teich,
+  Stadtschilder, Lampen, Bäume, geparkte Autos (klauen geht).
+  Autobahnen verbinden alle Städte (hinfahren/hinfliegen geht auch).
+- **🗺️ Karte**: **Minimap oben rechts anklicken** oder Taste **M** →
+  große Karte mit allen Städten. **Stadt anklicken** = zum Marktplatz
+  reisen, **🏠 anklicken** = zum eigenen Haus in dieser Stadt.
+  Auch Buttons im Menü (🏙️ Städte & Karte) und unter der Karte.
+  Im Gefängnis/auf der Rückbank ist Reisen verboten.
+- **👑 slingshot_bwai hat in JEDER Stadt ein Haus**: Hauptstadt wie
+  bisher (großes 2-stöckiges Haus), in Berg-/Sonnen-/Hafenstadt je ein
+  begehbares Haus mit goldenem Dach, „👑 slingshot_bwai“-Schild, offener
+  Tür, Sofa/TV/Bett/Tisch/Küche, Garten und Weg zur Straße
+  (Südost-Block, Haus-Marker 🏠 auf der Karte). Aufgaben +150 € je Stadt.
+- **🌐 Multiplayer unverändert**: alle Städte dieselbe Welt, Position
+  wird laufend gesendet (Server-Clamping ±900 deckt alle Städte ab),
+  L = Chat/Voice überall.
+- **🎨 Realistischer (prozedural, kostenlos)**: ACES-Film-Tonemapping,
+  Himmel-Farbverlauf + Sonnenscheibe, Umgebungs-Reflexionen
+  (Sky-CubeMap) auf Auto-Klarlack/Glas/Wasser, schärfere weiche
+  Schatten (engerer Schattenbereich folgt dem Spieler, Bias gegen
+  Flackern), Texturen in doppelter Auflösung mit Feinkorn +
+  Anisotropie, feinere Kachelung, Fensterrahmen, Dachkanten,
+  Fallrohre, Klima-Geräte, Balkone, Fensterläden, Bäume mit Ästen und
+  Blattwerk-Varianten, tausende Grasbüschel + Blumen (InstancedMesh).
+  Tablet-Performance bleibt: adaptive Auflösung + Touch-Layout wie gehabt.

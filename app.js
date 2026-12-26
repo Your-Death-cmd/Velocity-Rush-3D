@@ -11,7 +11,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8ec9e8);
-scene.fog=new THREE.Fog(0xa8cfe8,180,720);
+scene.fog=new THREE.Fog(0xa8cfe8,220,980);
 /* Tablet/Handy erkennen: Touch-Gerät bis 1400px Breite ODER schmales Fenster.
    Tablets im Querformat (1024-1366px) bekamen früher das Desktop-Layout ohne Touch-Knöpfe. */
 const IS_COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;
@@ -24,24 +24,81 @@ const renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPre
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(curPR);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=IS_TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 window.__vrQuality={isTouch:IS_TOUCH,pixelRatio:curPR,cap:PR_CAP};
 renderer.outputEncoding=THREE.sRGBEncoding;
-scene.add(new THREE.HemisphereLight(0xdff3ff,0x5d7a4a,.95));
-const sun=new THREE.DirectionalLight(0xfff2d6,1.35);
+/* Realistischeres Licht: ACES-Film-Tonemapping wie in echten Spielen */
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x5d7a4a,.85));
+const sun=new THREE.DirectionalLight(0xffe9c4,1.5);
 sun.position.set(180,260,120);sun.castShadow=true;
-sun.shadow.mapSize.set(IS_TOUCH?1024:2048,IS_TOUCH?1024:2048);
-sun.shadow.camera.left=-260;sun.shadow.camera.right=260;
-sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.camera.far=700;
+sun.shadow.mapSize.set(IS_TOUCH?1536:2048,IS_TOUCH?1536:2048);
+sun.shadow.camera.left=-185;sun.shadow.camera.right=185;
+sun.shadow.camera.top=185;sun.shadow.camera.bottom=-185;sun.shadow.camera.far=750;
+sun.shadow.bias=-0.00035;sun.shadow.normalBias=1.1;sun.shadow.radius=2.2;
 scene.add(sun);scene.add(sun.target);
+/* Himmel: Farbverlauf + Sonnenscheibe (folgt dem Spieler) */
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1350,24,14),
+  new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:{top:{value:new THREE.Color(0x2f7fd0)},
+      mid:{value:new THREE.Color(0x8ec9e8)},bot:{value:new THREE.Color(0xe8f4fb)}},
+    vertexShader:'varying vec3 vP;void main(){vP=position;'+
+      'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 mid;uniform vec3 bot;'+
+      'void main(){float h=normalize(vP).y;'+
+      'vec3 c=h>0.18?mix(mid,top,smoothstep(0.18,0.75,h))'+
+      ':mix(bot,mid,smoothstep(-0.08,0.18,h));gl_FragColor=vec4(c,1.0);}'}));
+scene.add(skyDome);
+const sunGlow=(()=>{const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');const gr=g.createRadialGradient(128,128,8,128,128,128);
+  gr.addColorStop(0,'rgba(255,252,230,1)');gr.addColorStop(.22,'rgba(255,236,170,.9)');
+  gr.addColorStop(.55,'rgba(255,214,120,.28)');gr.addColorStop(1,'rgba(255,214,120,0)');
+  g.fillStyle=gr;g.fillRect(0,0,256,256);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial(
+    {map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,fog:false}));
+  sp.scale.set(430,430,1);scene.add(sp);return sp;})();
+/* Umgebungs-Reflexionen (prozedurale Sky-CubeMap): Autos/Glas/Wasser
+   spiegeln den Himmel statt matt grau zu wirken. */
+(()=>{const faces=[];
+  for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=c.height=128;
+    const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,128);
+    if(i===2){gr.addColorStop(0,'#2f7fd0');gr.addColorStop(1,'#8ec9e8');}
+    else if(i===3){gr.addColorStop(0,'#6d8f57');gr.addColorStop(1,'#49663a');}
+    else{gr.addColorStop(0,'#3d8bd6');gr.addColorStop(.55,'#a8d4f0');
+      gr.addColorStop(.72,'#e8f4fb');gr.addColorStop(.78,'#7fae62');
+      gr.addColorStop(1,'#55763f');}
+    g.fillStyle=gr;g.fillRect(0,0,128,128);
+    if(i===0){const rg=g.createRadialGradient(88,34,2,88,34,42);
+      rg.addColorStop(0,'rgba(255,250,220,1)');rg.addColorStop(1,'rgba(255,250,220,0)');
+      g.fillStyle=rg;g.fillRect(0,0,128,128);}
+    faces.push(c);}
+  const env=new THREE.CubeTexture(faces);env.needsUpdate=true;
+  env.encoding=THREE.sRGBEncoding;scene.environment=env;})();
 
 /* ---------- prozedurale Texturen ---------- */
+const MAX_ANISO=renderer.capabilities&&renderer.capabilities.getMaxAnisotropy
+  ?renderer.capabilities.getMaxAnisotropy():4;
 function tex(w,h,fn,rx,ry){
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  fn(c.getContext('2d'),w,h);
+  /* Kleine Texturen in doppelter Aufloesung + Feinkorn zeichnen,
+     damit Gras/Asphalt/Mauern aus der Naehe nicht matschig wirken. */
+  const SS=w<=256?2:1;
+  const c=document.createElement('canvas');c.width=w*SS;c.height=h*SS;
+  const g=c.getContext('2d');g.scale(SS,SS);fn(g,w,h);
+  if(SS>1){g.setTransform(1,0,0,1,0,0);
+    for(let i=0;i<3200;i++){const v=Math.random();
+      g.fillStyle=v<.5?'rgba(0,0,0,'+(0.04+Math.random()*.09)+')'
+        :'rgba(255,255,255,'+(0.03+Math.random()*.07)+')';
+      g.fillRect(Math.random()*c.width,Math.random()*c.height,
+        1+Math.random()*2.2,1+Math.random()*2.2);}
+    g.lineWidth=1;
+    for(let i=0;i<420;i++){g.strokeStyle='rgba(0,0,0,'+(0.05+Math.random()*.08)+')';
+      const x=Math.random()*c.width,y=Math.random()*c.height;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*9,y+(Math.random()-.5)*9);g.stroke();}}
   const t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
-  t.encoding=THREE.sRGBEncoding;t.anisotropy=IS_TOUCH?2:4;return t;
+  t.encoding=THREE.sRGBEncoding;
+  t.anisotropy=Math.min(IS_TOUCH?4:8,MAX_ANISO);return t;
 }
 function noise(g,w,h,base,cols,n,s){
   g.fillStyle=base;g.fillRect(0,0,w,h);
@@ -50,13 +107,13 @@ function noise(g,w,h,base,cols,n,s){
   g.globalAlpha=1;
 }
 const TEX={
- grass:tex(256,256,(g,w,h)=>noise(g,w,h,'#5d9b47',['#4c8739','#71b356','#86c468','#3f7531'],9000,3),90,90),
- asphalt:tex(256,256,(g,w,h)=>noise(g,w,h,'#34383e',['#262a30','#454b53','#565d66'],7000,2),8,8),
+ grass:tex(256,256,(g,w,h)=>noise(g,w,h,'#5d9b47',['#4c8739','#71b356','#86c468','#3f7531'],9000,3),220,220),
+ asphalt:tex(256,256,(g,w,h)=>noise(g,w,h,'#34383e',['#262a30','#454b53','#565d66'],7000,2),16,16),
  concrete:tex(256,256,(g,w,h)=>{noise(g,w,h,'#b8b4aa',['#a49f93','#cbc6ba','#98938a'],3500,3);
-   g.strokeStyle='#8f8a80';g.lineWidth=3;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();},10,10),
+   g.strokeStyle='#8f8a80';g.lineWidth=3;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();},18,18),
  cobble:tex(256,256,(g,w,h)=>{g.fillStyle='#7c766c';g.fillRect(0,0,w,h);
    for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=['#9a9488','#8b857a','#aaa397','#7f796e'][(x+y)%4];
-     g.beginPath();g.ellipse(x*32+16+(y%2)*8,y*32+16,14,12,0,0,7);g.fill();}},14,14),
+     g.beginPath();g.ellipse(x*32+16+(y%2)*8,y*32+16,14,12,0,0,7);g.fill();}},22,22),
  brick:tex(256,256,(g,w,h)=>{g.fillStyle='#cbb9a6';g.fillRect(0,0,w,h);
    for(let y=0;y<16;y++)for(let x=0;x<6;x++){g.fillStyle=['#a9573f','#b96447','#9c4c36','#c06a4c'][(x+y)%4];
      g.fillRect(x*44+(y%2)*22-22,y*16+1,42,14);}},3,2),
@@ -84,7 +141,7 @@ const TEX={
  blanket2:tex(256,256,(g,w,h)=>{for(let i=0;i<10;i++){g.fillStyle=['#dc2626','#f97316','#facc15','#ffffff'][i%4];
      g.fillRect(0,i*26,w,26);}},1,1)
 };
-function M(color,opt){return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:.82,metalness:.04},opt||{}));}
+function M(color,opt){return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:.82,metalness:.04,envMapIntensity:.45},opt||{}));}
 const MAT={
  grass:M(0xffffff,{map:TEX.grass,roughness:1}),asphalt:M(0xffffff,{map:TEX.asphalt,roughness:.96}),
  concrete:M(0xffffff,{map:TEX.concrete}),cobble:M(0xffffff,{map:TEX.cobble}),
@@ -92,12 +149,12 @@ const MAT={
  roof:M(0xffffff,{map:TEX.roof,roughness:.95}),wood:M(0xffffff,{map:TEX.wood,roughness:.75}),
  marble:M(0xffffff,{map:TEX.marble,roughness:.28,metalness:.08}),
  white:M(0xf8fafc),cream:M(0xf3e5cf),dark:M(0x1f2937),black:M(0x111827,{roughness:.55}),
- glass:M(0x9fd8f2,{roughness:.12,metalness:.25,transparent:true,opacity:.72}),
- window:M(0xbfe6ff,{roughness:.15,metalness:.3,emissive:0x29465e,emissiveIntensity:.35}),
+ glass:M(0x9fd8f2,{roughness:.07,metalness:.1,transparent:true,opacity:.66,envMapIntensity:1.15}),
+ window:M(0x9fd0ee,{roughness:.08,metalness:.15,emissive:0x1d3448,emissiveIntensity:.3,envMapIntensity:1.2}),
  warmWindow:M(0xffd98a,{emissive:0xffb84d,emissiveIntensity:.75,roughness:.3}),
  gold:M(0xd9a441,{roughness:.28,metalness:.75}),chrome:M(0xd7dde5,{roughness:.18,metalness:.85}),
  tire:M(0x15181c,{roughness:.95}),leaf:M(0x3e7d35,{roughness:1}),leaf2:M(0x579c46,{roughness:1}),
- trunk:M(0x6b4a2f,{roughness:1}),water:M(0x38bdf8,{transparent:true,opacity:.72,roughness:.12,metalness:.1}),
+ trunk:M(0x6b4a2f,{roughness:1}),water:M(0x2ea8dd,{transparent:true,opacity:.74,roughness:.06,metalness:.05,envMapIntensity:1.25}),
  red:M(0xdc2626),blue:M(0x2563eb),green:M(0x16a34a),yellow:M(0xfacc15)
 };
 const colliders=[];
@@ -112,7 +169,7 @@ function cyl(parent,rt,rb,h,mat,x,y,z,seg){
   m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 function sph(parent,r,mat,x,y,z,sx,sy,sz){
-  const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,17,12),mat);
   m.position.set(x||0,y||0,z||0);m.scale.set(sx||1,sy||1,sz||1);
   m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
@@ -152,7 +209,7 @@ function gableRoof(parent,w,d,h,mat,x,y,z){
 
 /* ---------- Welt: Boden, Straßen, Natur ---------- */
 const world=new THREE.Group();scene.add(world);
-plane(world,1400,1400,MAT.grass,120,-.05,0);
+plane(world,2600,2000,MAT.grass,40,-.05,0);
 const animated={clouds:[],flags:[],aiCars:[],props:[],fountain:null,windsock:null,traffic:[],ships:[],waves:[],gulls:[],crane:null,lighthouseBeam:null,seaTex:null};
 const sidewalkRects=[];
 function road(x,z,w,d,ry){
@@ -201,11 +258,18 @@ sidewalk(0,0,54,54);
     plane(world,3.6,1.1,MAT.white,cx+9.5,.05,cz+i);
   }
 }));
+const LEAF_MATS=[MAT.leaf,MAT.leaf2,M(0x4c8a3d,{roughness:1}),M(0x679f4a,{roughness:1})];
 function tree(x,z,s){
   s=s||1;const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
-  cyl(g,.22*s,.32*s,2.6*s,MAT.trunk,0,1.3*s,0,8);
-  sph(g,1.7*s,MAT.leaf,0,3.7*s,0);sph(g,1.25*s,MAT.leaf2,-1*s,3*s,.4*s);
-  sph(g,1.15*s,MAT.leaf,1*s,3.1*s,-.3*s);collide(x,z,.8,.8);return g;
+  cyl(g,.2*s,.36*s,2.8*s,MAT.trunk,0,1.4*s,0,9);
+  [[-.65,3.1,.25,.7],[.7,3.25,-.2,-.65],[.1,3.5,.65,.25]].forEach(b=>{
+    const br=cyl(g,.07*s,.13*s,1.7*s,MAT.trunk,b[0]*s,b[1]*s,b[2]*s,7);
+    br.rotation.z=b[3];br.rotation.x=b[2]*.8;});
+  const lm=()=>LEAF_MATS[Math.floor(Math.random()*LEAF_MATS.length)];
+  sph(g,1.75*s,lm(),0,4.05*s,0,1,.92,1);
+  sph(g,1.3*s,lm(),-1.05*s,3.35*s,.45*s);sph(g,1.2*s,lm(),1.05*s,3.45*s,-.35*s);
+  sph(g,.95*s,lm(),.35*s,4.85*s,.3*s);sph(g,.85*s,lm(),-.55*s,3.1*s,-.75*s);
+  collide(x,z,.8,.8);return g;
 }
 function lamp(x,z){
   const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
@@ -250,6 +314,7 @@ function windowsOn(g,w,h,d,floors,cols,frontZ){
     const y=2.1+f*3;
     if(y>h-1)continue;
     const mat=Math.random()<.28?MAT.warmWindow:MAT.window;
+    box(g,1.48,1.78,.07,M(0x334155,{roughness:.6}),x,y,frontZ-Math.sign(frontZ)*.035);
     box(g,1.25,1.55,.1,mat,x,y,frontZ);
     box(g,1.45,.12,.16,MAT.white,x,y-.86,frontZ);
     box(g,.08,1.55,.12,MAT.white,x,y,frontZ+.02);
@@ -283,6 +348,25 @@ function building(x,z,w,d,h,color,ry,opts){
     awn.rotation.x=.28;
     sign(g,opts.shop,w*.72,1.15,0,4.15,d/2+.16,0,opts.signBg||'#12355b','#ffffff');
   }
+  /* Realismus-Details: Dachkante, Regenrinnen/Fallrohre, Klima-Geraete,
+     Balkone bei hohen Haeusern, Fensterlaeden unten, Eingangs-Lampe */
+  box(g,w+.85,.34,d+.85,M(0xe7e5e4,{roughness:.7}),0,h-.12,0);
+  [-1,1].forEach(sx=>{cyl(g,.09,.09,h-.4,M(0x9ca3af,{metalness:.5,roughness:.45}),
+    sx*(w/2-.25),(h-.4)/2,d/2+.22,8);});
+  if(opts.flat&&h>15)for(let f=1;f<floors;f++){
+    const y=1.15+f*3;if(y>h-1.4)continue;
+    box(g,w*.72,.2,1.5,MAT.concrete,0,y,d/2+.8);
+    box(g,w*.72,.75,.09,M(0x475569,{metalness:.55,roughness:.4}),0,y+.55,d/2+1.52);
+    [-1,1].forEach(sx=>box(g,.09,.75,1.5,M(0x475569,{metalness:.55,roughness:.4}),
+      sx*w*.36,y+.55,d/2+.8));
+  }
+  for(let i=0;i<3;i++){const ax=rand(-w/2+2,w/2-2),ay=rand(3.4,Math.max(4,h-2));
+    box(g,1.05,.8,.42,M(0xd6d3d1,{roughness:.55,metalness:.25}),ax,ay,d/2+.3);
+    cyl(g,.26,.26,.08,M(0x78716c),ax,ay,d/2+.53,14).rotation.x=Math.PI/2;}
+  [-1.35,1.35].forEach(x=>box(g,.62,1.7,.09,M(opts.shopColor||0x166534,{roughness:.75}),
+    x*1.9,2.1,d/2+.1));
+  sph(g,.17,MAT.warmWindow,1.25,3.15,d/2+.34);
+  box(g,2.9,.14,1.7,MAT.concrete,0,.32,d/2+1.05);
   // Collider grob achsenparallel (Gebäude stehen achsenparallel)
   if(Math.abs(Math.sin(ry||0))>.5)collide(x,z,d,w);else collide(x,z,w,d);
   return g;
@@ -306,7 +390,154 @@ for(const bx of[-150,-90,-30,30,90,150])for(const bz of[-150,-90,-30,30,90,150])
   tree(bx+19,bz+17,rand(.9,1.6));
 }
 
-/* ---------- Marktplatz ---------- */
+
+/* ---------- Mehrere Städte + Karte + Haus in jeder Stadt ----------
+   Hauptstadt (bestehende Welt) + Bergstadt, Sonnenstadt, Hafenstadt.
+   Jede Stadt: Straßennetz, Marktplatz, Häuser/Geschäfte, Park und ein
+   begehbares Haus für slingshot_bwai (goldenes Dach, Namensschild).
+   Auf der Minimap klicken (oder Taste M) = große Karte, Stadt oder
+   🏠-Haus anklicken = dorthin reisen. Multiplayer bleibt gleich:
+   alle Städte sind in derselben Welt, man sieht sich überall. */
+const CITIES=[
+ {id:'hauptstadt',name:'Hauptstadt',icon:'🌆',x:0,z:0,color:'#fbbf24',
+  houseX:86,houseZ:90,spawnX:0,spawnZ:17,houseSpawnX:86,houseSpawnZ:118},
+ {id:'bergstadt',name:'Bergstadt',icon:'⛰️',x:-560,z:-430,color:'#38bdf8',
+  houseX:-500,houseZ:-370,spawnX:-560,spawnZ:-404,houseSpawnX:-500,houseSpawnZ:-348},
+ {id:'sonnenstadt',name:'Sonnenstadt',icon:'☀️',x:640,z:-430,color:'#fb923c',
+  houseX:700,houseZ:-370,spawnX:640,spawnZ:-404,houseSpawnX:700,houseSpawnZ:-348},
+ {id:'hafenstadt',name:'Hafenstadt',icon:'🚢',x:660,z:360,color:'#2dd4bf',
+  houseX:720,houseZ:420,spawnX:660,spawnZ:386,houseSpawnX:720,houseSpawnZ:442}
+];
+window.__vrCities=CITIES;
+/* Autobahnen zwischen den Städten (man kann auch hinfahren/fliegen) */
+road(40,-430,1240,14);            // Bergstadt <-> Sonnenstadt (Norden)
+road(-180,-275,14,324);           // Hauptstadt -> Nord-Autobahn
+road(760,-35,14,804);             // Sonnenstadt -> Hafenstadt (Osten)
+road(468,190,584,13);             // Seehafen-Straße -> Osten/Hafenstadt
+for(let x=-640;x<=720;x+=95){if(Math.abs(x%60)>14)tree(x,-452,1.2);}
+for(let z=-360;z<=300;z+=95)tree(782,z,1.2);
+
+/* Begehbares slingshot_bwai-Haus (Tür offen, innen eingerichtet) */
+function slingshotHouse(city){
+  const hx=city.houseX,hz=city.houseZ;
+  const g=new THREE.Group();g.position.set(hx,0,hz);world.add(g);
+  const wall=M(0xfdf6e3,{map:TEX.plaster}),trim=M(0xb45309,{roughness:.5,metalness:.35});
+  plane(g,27,21,MAT.wood,0,.07,0);                       // Holzboden
+  plane(g,10,7,M(0x7c3aed,{roughness:1}),-4,.12,1);     // Teppich
+  box(g,26,7.4,.7,wall,0,3.7,-10);                      // Rückwand
+  box(g,.7,7.4,20,wall,-13,3.7,0);box(g,.7,7.4,20,wall,13,3.7,0);
+  box(g,11.3,7.4,.7,wall,-7.35,3.7,10);                 // Front links/rechts
+  box(g,11.3,7.4,.7,wall,7.35,3.7,10);                  // (Türöffnung Mitte)
+  box(g,3.4,3.8,.7,wall,0,5.5,10);                      // Sturz über der Tür
+  box(g,27,.6,21,trim,0,7.55,0);
+  gableRoof(g,28.5,22.5,5.6,M(0xd97706,{map:TEX.roof,roughness:.7}),0,7.8,0);
+  box(g,1,2.4,1,MAT.brick,8,11.6,0);                    // Schornstein
+  // Fenster (warm leuchtend) + Goldrahmen
+  [[-8,2.6],[8,2.6],[-8,5.6],[8,5.6],[0,5.6]].forEach(p=>{
+    box(g,2,1.8,.16,MAT.warmWindow,p[0],p[1],10.42);
+    box(g,2.25,.16,.2,trim,p[0],p[1]+.98,10.42);});
+  [-6,6].forEach(z=>{box(g,.16,1.8,2,MAT.warmWindow,-13.42,3.4,z);
+    box(g,.16,1.8,2,MAT.warmWindow,13.42,3.4,z);});
+  // Offene Haustür + Veranda + Weg zur Straße
+  const door=box(g,3.2,3.5,.18,M(0x92400e,{map:TEX.wood}),-2.6,1.75,8.6);door.rotation.y=.9;
+  sph(g,.13,MAT.gold,-1.5,1.75,9.35);
+  box(g,7,.35,3.4,MAT.concrete,0,.17,11.8);
+  [-3.2,3.2].forEach(x=>cyl(g,.16,.16,3.6,trim,x,1.8,13.2,10));
+  box(g,7.6,.3,3.8,trim,0,3.75,11.9);
+  plane(g,4.4,13,MAT.cobble,0,.09,18.5);
+  sign(g,'👑 slingshot_bwai',17,2.5,0,6.7,10.55,0,'#713f12','#fde68a');
+  sign(g,'🏠 '+city.name,10,1.7,0,4.35,10.55,0,'#12355b','#ffffff');
+  // Innen: Sofa, TV, Bett, Tisch, Küche, Pflanze, Lampe
+  box(g,6.4,1.1,2.4,M(0x2563eb),-6,.75,-6.5);box(g,6.4,1.9,.7,M(0x1d4ed8),-6,1.5,-7.7);
+  box(g,7,3.4,.3,MAT.black,-6,2.6,-9.4);
+  box(g,6.4,2.9,.12,M(0x38bdf8,{emissive:0x0284c7,emissiveIntensity:.8}),-6,2.6,-9.2);
+  box(g,4.6,.9,6.4,MAT.wood,8.6,.55,-5.5);
+  const bl=box(g,4.2,.45,5.6,M(0xffffff,{map:TEX.blanket}),8.6,1.15,-5.2);
+  box(g,3.4,.5,1.4,MAT.white,8.6,1.25,-8.1);
+  cyl(g,1.7,1.7,.22,MAT.wood,2,1.15,3.5,20);cyl(g,.18,.24,1.1,MAT.trunk,2,.55,3.5,10);
+  [[-.2,6.2],[4.2,6.2],[2,.9]].forEach(p=>{box(g,1.1,.16,1.1,MAT.wood,p[0],.75,p[1]);
+    box(g,1.1,1.3,.14,MAT.wood,p[0],1.45,p[1]+.5);});
+  box(g,9,1.5,1.8,M(0xe5e7eb),7.5,.85,8.6);box(g,9,.18,2,M(0x374151),7.5,1.68,8.6);
+  box(g,2.2,3.6,1.8,M(0xcbd5e1,{metalness:.4,roughness:.35}),11.4,1.8,8.4);
+  cyl(g,.55,.7,1,M(0xb45309),-11,.5,7.5,12);sph(g,1.15,MAT.leaf2,-11,2,7.5);
+  cyl(g,.09,.09,3.2,MAT.dark,-11.5,1.6,-8,8);sph(g,.5,MAT.warmWindow,-11.5,3.45,-8);
+  // Garten: Zaun, Blumen, Baum, Briefkasten
+  [-11,-7.5,7.5,11].forEach(x=>box(g,3.2,1,.16,MAT.white,x,.55,16));
+  for(let i=0;i<14;i++)sph(g,.24,M([0xec4899,0xfacc15,0xdc2626,0xa855f7][i%4]),
+    rand(-11,11),.35,rand(12.5,15));
+  tree(hx-18,hz+13,1.35);tree(hx+18,hz-12,1.15);
+  box(g,1.1,.8,.7,MAT.gold,3.4,1.25,15.6);cyl(g,.09,.09,1.1,MAT.dark,3.4,.55,15.6,8);
+  // Kollisionen: Wände mit Türlücke in der Mitte (Südseite)
+  collide(hx,hz-10,26.6,1);collide(hx-13,hz,1,20.6);collide(hx+13,hz,1,20.6);
+  collide(hx-7.35,hz+10,11.6,1);collide(hx+7.35,hz+10,11.6,1);
+  return g;
+}
+function buildCity(city,theme){
+  const cx=city.x,cz=city.z;
+  [-90,-30,30,90].forEach(o=>{road(cx,cz+o,228,13);road(cx+o,cz,13,228);});
+  // Marktplatz in der Mitte: Brunnen, Stände, Schild, Bänke
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(24,44),MAT.cobble);
+  disc.rotation.x=-Math.PI/2;disc.position.set(cx,.06,cz);disc.receiveShadow=true;world.add(disc);
+  cyl(world,4.6,5,1.1,MAT.concrete,cx,.55,cz,32);
+  cyl(world,4.1,4.1,.18,MAT.water,cx,1.08,cz,32);
+  cyl(world,.45,.65,3.2,MAT.concrete,cx,2.2,cz,14);
+  sph(world,.55,MAT.gold,cx,4.3,cz);collide(cx,cz,10,10);
+  const stallCols=theme.stalls;
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2+.4,x=cx+Math.cos(a)*16.5,z=cz+Math.sin(a)*16.5;
+    const s=new THREE.Group();s.position.set(x,0,z);s.rotation.y=-a+Math.PI/2;world.add(s);
+    box(s,4.2,1,2,MAT.wood,0,.7,0);
+    [[-1.9,-.85],[1.9,-.85],[-1.9,.85],[1.9,.85]].forEach(p=>cyl(s,.07,.07,2.7,MAT.trunk,p[0],1.35,p[1],8));
+    for(let k=0;k<6;k++)box(s,.78,.12,2.9,M(k%2?0xffffff:stallCols[i%stallCols.length]),-1.95+k*.78,2.85,0);
+    for(let k=0;k<7;k++)sph(s,rand(.22,.34),M([0xf97316,0xdc2626,0xfacc15,0x65a30d][k%4]),rand(-1.7,1.7),1.35,rand(-.6,.6));
+  }
+  bench(cx-11,cz+11,.7);bench(cx+11,cz+11,-.7);bench(cx-11,cz-11,2.4);bench(cx+11,cz-11,-2.4);
+  // Großes Stadtschild am Südeingang + am Marktplatz
+  [-9,9].forEach(x=>cyl(world,.35,.45,8.5,MAT.dark,cx+x,4.25,cz+112,10));
+  sign(world,city.icon+' '+city.name,19,3,cx,8.2,cz+112,0,theme.signBg,'#ffffff');
+  sign(world,city.icon+' '+city.name,13,2.2,cx,6.4,cz+25.5,0,theme.signBg,'#ffffff');
+  [-6.5,6.5].forEach(x=>cyl(world,.22,.3,6.4,MAT.dark,cx+x,3.2,cz+25.5,8));
+  // Häuserblocks (Mitte=Platz, Südost=slingshot-Haus, Südwest=Park)
+  let bi=0;
+  for(const bx of[-60,0,60])for(const bz of[-60,0,60]){
+    if(bx===0&&bz===0)continue;
+    if(bx===60&&bz===60){slingshotHouse(city);continue;}
+    if(bx===-60&&bz===60){ // Park mit Teich
+      plane(world,44,44,M(0x4c9440,{roughness:1}),cx+bx,.05,cz+bz);
+      const pond=new THREE.Mesh(new THREE.CircleGeometry(9,28),MAT.water);
+      pond.rotation.x=-Math.PI/2;pond.position.set(cx+bx-6,.09,cz+bz+4);world.add(pond);
+      tree(cx+bx-16,cz+bz-14,1.5);tree(cx+bx+15,cz+bz-12,1.3);tree(cx+bx+13,cz+bz+15,1.45);
+      bench(cx+bx+4,cz+bz+8,0);bench(cx+bx-14,cz+bz+13,.6);
+      sign(world,'🌳 Park',8,1.6,cx+bx,3.4,cz+bz+22,0,'#14532d','#ffffff');
+      continue;
+    }
+    bi++;
+    const tall=bi%3===0;
+    building(cx+bx,cz+bz,17+(bi%3)*2.4,15+(bi%2)*3,tall?19+bi:8+(bi%4)*1.6,
+      theme.colors[bi%theme.colors.length],bz>0?Math.PI:0,
+      {flat:tall,brick:bi%4===1,roofMat:M(theme.roof,{map:TEX.roof,roughness:.9}),
+       shop:theme.shops[bi%theme.shops.length],
+       shopColor:stallCols[bi%stallCols.length],signBg:theme.signBg});
+    tree(cx+bx+19,cz+bz+17,1.15);
+  }
+  for(let o=-90;o<=90;o+=45){lamp(cx+o+8,cz+38);lamp(cx+o-8,cz-38);lamp(cx+38,cz+o+8);lamp(cx-38,cz+o-8);}
+  tree(cx-104,cz-104,1.5);tree(cx+104,cz-104,1.4);tree(cx-104,cz+104,1.4);
+}
+buildCity(CITIES[1],{roof:0x475569,signBg:'#0c4a6e',
+  colors:[0xdbeafe,0xe2e8f0,0xfde68a,0xc7d2fe,0xfecaca],
+  shops:['BERG BÄCKEREI','SKI SHOP','CAFÉ ALPIN','HOTEL GIPFEL','BUCHLADEN'],
+  stalls:[0x0284c7,0xdc2626,0x16a34a,0xf59e0b]});
+buildCity(CITIES[2],{roof:0xb45309,signBg:'#7c2d12',
+  colors:[0xfde68a,0xfed7aa,0xfef3c7,0xfbcfe8,0xd9f99d],
+  shops:['SONNEN CAFÉ','EISDIELEN','PIZZA SOL','BLUMEN','HOTEL SONNE'],
+  stalls:[0xf59e0b,0xec4899,0xdc2626,0x16a34a]});
+buildCity(CITIES[3],{roof:0x0f766e,signBg:'#134e4a',
+  colors:[0xccfbf1,0xe0f2fe,0xfef9c3,0xffffff,0xfde68a],
+  shops:['FISCHMARKT','BOOT SHOP','CAFÉ HAFEN','HOTEL MEER','SEGEL LADEN'],
+  stalls:[0x0d9488,0x2563eb,0xf59e0b,0xdc2626]});
+
+
+/* ---------- Marktplatz (Hauptstadt) ---------- */
 (function market(){
   const g=new THREE.Group();world.add(g);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(27,48),MAT.cobble);
@@ -579,7 +810,8 @@ const cars=[];
 function makeCar(color,opts){
   opts=opts||{};
   const g=new THREE.Group();
-  const paint=M(color,{roughness:.24,metalness:.55});
+  const paint=new THREE.MeshPhysicalMaterial({color:color,roughness:.3,metalness:.35,
+    clearcoat:.85,clearcoatRoughness:.22,envMapIntensity:1.05});
   const L=opts.suv?4.9:4.65,W=opts.suv?2.05:1.9,H=opts.suv?.95:.72;
   const body=box(g,W,H,L,paint,0,.58,0);
   box(g,W*.96,.34,L*.96,paint,0,.98,0);
@@ -1671,6 +1903,60 @@ const airportPos=new THREE.Vector3(330,0,0);
   for(let i=0;i<18;i++)tree(rand(235,455),rand(-225,225),rand(.8,1.3));
 })();
 
+/* Geparkte Autos in den neuen Staedten (fremd = klauen geht, Polizei kommt) */
+CITIES.slice(1).forEach((city,ci)=>{
+  const cols=[0x334155,0x991b1b,0x1d4ed8,0x365314,0x713f12,0x581c87,0x0f766e,0xb45309];
+  [[-72,34.6,Math.PI/2],[-8,25.4,-Math.PI/2],[42,34.6,Math.PI/2],
+   [-34.6,-48,0],[25.4,8,Math.PI],[-72,-25.4,-Math.PI/2]].forEach((p,i)=>{
+    placeCar(makeCar(cols[(ci*3+i)%cols.length],
+      {name:'Auto in der '+city.name,suv:i%3===2}),
+      city.x+p[0],city.z+p[1],p[2]);});
+});
+/* Grasbueschel + Blumen als InstancedMesh (tausende, fast keine CPU) */
+(function grassAndFlowers(){
+  const spots=[];
+  const roadOff=[-90,-30,30,90];
+  CITIES.forEach(city=>{
+    let tries=0;
+    while(spots.length<(IS_TOUCH?1500:3400)*(CITIES.indexOf(city)+1)/CITIES.length&&tries<9000){
+      tries++;
+      const x=city.x+rand(-108,108),z=city.z+rand(-108,108);
+      const lx=x-city.x,lz=z-city.z;
+      if(roadOff.some(o=>Math.abs(lx-o)<8.5||Math.abs(lz-o)<8.5))continue;
+      if(Math.hypot(lx,lz)<27)continue;
+      if(Math.hypot(x-city.houseX,z-city.houseZ)<19)continue;
+      spots.push([x,z]);
+    }
+  });
+  const dummy=new THREE.Object3D();
+  const grass=new THREE.InstancedMesh(
+    new THREE.ConeGeometry(.34,.85,6),M(0x4e9440,{roughness:1}),spots.length);
+  spots.forEach((p,i)=>{
+    dummy.position.set(p[0],.4,p[1]);
+    dummy.rotation.set(rand(-.14,.14),rand(0,6.28),rand(-.14,.14));
+    const s=rand(.7,1.7);dummy.scale.set(s,s*rand(.8,1.5),s);
+    dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+    if(grass.setColorAt)grass.setColorAt(i,
+      new THREE.Color().setHSL(.29+Math.random()*.05,.55,.3+Math.random()*.16));
+  });
+  grass.instanceMatrix.needsUpdate=true;
+  if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+  world.add(grass);
+  const flowerSpots=spots.filter((p,i)=>i%5===0);
+  const flowers=new THREE.InstancedMesh(
+    new THREE.SphereGeometry(.17,8,6),M(0xffffff,{roughness:.7}),flowerSpots.length);
+  const fcols=[0xec4899,0xfacc15,0xffffff,0xa855f7,0xef4444];
+  flowerSpots.forEach((p,i)=>{
+    dummy.position.set(p[0]+rand(-.5,.5),.42,p[1]+rand(-.5,.5));
+    dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+    flowers.setMatrixAt(i,dummy.matrix);
+    if(flowers.setColorAt)flowers.setColorAt(i,new THREE.Color(fcols[i%fcols.length]));
+  });
+  flowers.instanceMatrix.needsUpdate=true;
+  if(flowers.instanceColor)flowers.instanceColor.needsUpdate=true;
+  world.add(flowers);
+})();
+
 /* ---------- Spieler & Steuerung ---------- */
 const player=new THREE.Group();scene.add(player);
 const playerMats={shirt:M(0x2563eb),cap:M(0xdc2626),pants:M(0x1f2937),skin:M(0xf2c49b),hair:M(0x4a2c14),shoes:M(0xffffff)};
@@ -1732,7 +2018,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyL'&&window.__vrToggleChat)window.__vrToggleChat();
   if(e.code==='KeyO'&&window.__vrOpenLook)window.__vrOpenLook();
   if(e.code==='KeyH'&&window.__vrToggleHelp)window.__vrToggleHelp();
-  if(e.code==='Escape'){if(window.__vrToggleChat)window.__vrToggleChat(false);toggleShop(false);toggleTasks(false);if(window.__vrToggleHelp)window.__vrToggleHelp(false);if(window.__vrToggleProfiles)window.__vrToggleProfiles(false);}
+  if(e.code==='KeyM'&&window.__vrToggleMap)window.__vrToggleMap();
+  if(e.code==='Escape'){if(window.__vrToggleMap)window.__vrToggleMap(false);if(window.__vrToggleChat)window.__vrToggleChat(false);toggleShop(false);toggleTasks(false);if(window.__vrToggleHelp)window.__vrToggleHelp(false);if(window.__vrToggleProfiles)window.__vrToggleProfiles(false);}
   if(e.code==='KeyG'&&state.mode==='plane'&&state.vehicle){
     const u=state.vehicle.userData;u.gearDown=!u.gearDown;u.gear.visible=u.gearDown;
     message(u.gearDown?'Fahrwerk ausgefahren.':'Fahrwerk eingefahren.');
@@ -1882,17 +2169,130 @@ const places={
  prison:[-196,-60,-Math.PI/2,'🔒 Gefängnis: Zellen, Wächter und ein großes Tor. Wer ein Auto klaut und erwischt wird, landet hier – lebenslang!'],
  city:[34,34,Math.PI/4,'Stadt: Häuser, Geschäfte, Straßen und Autos.']
 };
+/* Reisen (Schnellreise + Städte-Karte): ein Weg für alle Ziele.
+   Im Gefängnis/auf der Rückbank geht Reisen nicht. Multiplayer sieht
+   die neue Position automatisch (Position wird laufend gesendet). */
+function travelTo(x,z,yaw,msg){
+  if(window.__vrPrisoner||state.mode==='arrest'){
+    message('🔒 Reisen geht nicht: Du bist im Gefängnis (lebenslang)! Nimm dem Wächter den Schlüssel und brich aus!');return false;}
+  if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;player.rotation.x=0;updateModeLabel();}
+  state.pos.set(x,0,z);state.yaw=yaw||0;state.velY=0;state.heading=Math.PI;
+  if(window.__vrWanted&&__vrWanted.stars>0&&window.__vrPolice)
+    __vrPolice.forEach((pc,i)=>{if(pc.userData.active){
+      pc.position.set(x+34+i*7,0,z+26-i*5);pc.userData.speed=10;}});
+  message(msg);
+  if(IS_TOUCH)$('panel').classList.remove('open');
+  return true;
+}
+window.__vrTravelTo=travelTo;
+function travelToCity(city,house){
+  if(house)return travelTo(city.houseSpawnX,city.houseSpawnZ,0,
+    '🏠 Dein Haus in der '+city.name+'! 👑 slingshot_bwai hat in JEDER Stadt ein Haus – einfach durch die offene Tür reingehen. Karte: Minimap anklicken oder Taste M.');
+  return travelTo(city.spawnX,city.spawnZ,0,
+    city.icon+' Willkommen in der '+city.name+'! Marktplatz, Geschäfte, Park – und dein Haus steht im Südosten (🏠 auf der Karte anklicken). Karte: Taste M.');
+}
+window.__vrTravelToCity=(id,house)=>{
+  const c=CITIES.find(v=>v.id===id);return c?travelToCity(c,house):false;};
+document.querySelectorAll('[data-city]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const c=CITIES.find(v=>v.id===btn.dataset.city);
+    if(c&&travelToCity(c,btn.dataset.house==='1'))toggleMap(false);
+  });
+});
+/* Große Karte: Minimap anklicken oder Taste M. Stadt-Marker anklicken
+   = zum Marktplatz reisen, 🏠-Marker = zum eigenen Haus in der Stadt. */
+let mapMarkers=[];
+function drawBigMap(){
+  const c=$('bigMap');if(!c)return;const g=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const sx=x=>(x+800)/1680*W,sz=z=>(z+620)/1200*H;
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#7fae62';g.fillRect(0,0,W,H);
+  g.fillStyle='#1479a8';g.fillRect(sx(-490),sz(233),sx(490)-sx(-490),H-sz(233));
+  g.fillStyle='#e7cf9f';g.fillRect(sx(-490),sz(226),sx(490)-sx(-490),sz(240)-sz(226));
+  g.strokeStyle='#3b82f6';g.lineWidth=7;g.beginPath();
+  g.moveTo(sx(-420),sz(-252));g.lineTo(sx(560),sz(-238));g.stroke();
+  g.strokeStyle='#4b5563';g.lineCap='round';
+  const line=(x1,z1,x2,z2,w)=>{g.lineWidth=w||5;g.beginPath();
+    g.moveTo(sx(x1),sz(z1));g.lineTo(sx(x2),sz(z2));g.stroke();};
+  // Autobahnen + Hauptstadt-Straßen
+  line(-560,-430,640,-430,7);line(-180,-430,-180,-120,6);
+  line(760,-430,760,360,7);line(175,190,760,190,6);line(0,120,0,190,6);
+  [-120,-60,0,60,120].forEach(v=>{line(-150,v,150,v,4);line(v,-150,v,150,4);});
+  line(120,60,330,60,5);line(-205,-60,-140,-60,5);
+  // Flughafen, Seehafen, Gefängnis
+  g.fillStyle='#9ca3af';g.fillRect(sx(378),sz(-215),sx(402)-sx(378),sz(215)-sz(-215));
+  g.fillStyle='#cbd5e1';g.fillRect(sx(-185),sz(176),sx(185)-sx(-185),sz(233)-sz(176));
+  g.fillStyle='#475569';g.fillRect(sx(-266),sz(-84),sx(-204)-sx(-266),sz(24)-sz(-84));
+  g.fillStyle='#fff';g.font='bold 15px Arial';g.textAlign='center';
+  g.fillText('✈️ Flughafen',sx(390),sz(-228));g.fillText('⚓ Seehafen',sx(0),sz(262));
+  g.fillText('🔒 Gefängnis',sx(-235),sz(-96));g.fillText('🌊 Meer',sx(0),sz(330));
+  mapMarkers=[];
+  CITIES.forEach(city=>{
+    if(city.id!=='hauptstadt'){
+      g.strokeStyle='#4b5563';
+      [-90,-30,30,90].forEach(o=>{
+        line(city.x-105,city.z+o,city.x+105,city.z+o,4);
+        line(city.x+o,city.z-105,city.x+o,city.z+105,4);});
+    }
+    // Stadt-Marker (Marktplatz)
+    const mx=sx(city.x),my=sz(city.z);
+    g.fillStyle=city.color;g.strokeStyle='#111827';g.lineWidth=3;
+    g.beginPath();g.arc(mx,my,17,0,7);g.fill();g.stroke();
+    g.font='19px Arial';g.fillText(city.icon,mx,my+7);
+    g.font='900 19px Arial';
+    g.lineWidth=5;g.strokeStyle='rgba(15,23,42,.85)';
+    g.strokeText(city.name,mx,my-26);g.fillStyle='#fff';g.fillText(city.name,mx,my-26);
+    mapMarkers.push({px:mx,py:my,city:city,house:false});
+    // Haus-Marker (slingshot_bwai)
+    const hx=sx(city.houseX),hy=sz(city.houseZ);
+    g.fillStyle='#f59e0b';g.strokeStyle='#111827';g.lineWidth=3;
+    g.beginPath();g.arc(hx,hy,15,0,7);g.fill();g.stroke();
+    g.font='17px Arial';g.fillText('🏠',hx,hy+6);
+    g.font='800 13px Arial';g.lineWidth=4;g.strokeStyle='rgba(15,23,42,.85)';
+    g.strokeText('slingshot_bwai',hx,hy+32);g.fillStyle='#fde68a';
+    g.fillText('slingshot_bwai',hx,hy+32);
+    mapMarkers.push({px:hx,py:hy,city:city,house:true});
+  });
+  // Eigene Position
+  const p=state.pos;
+  g.save();g.translate(sx(p.x),sz(p.z));
+  g.rotate(-(state.mode==='walk'?state.heading:state.vehicle?state.vehicle.userData.heading:0));
+  g.fillStyle='#fff';g.strokeStyle='#111827';g.lineWidth=2.5;g.beginPath();
+  g.moveTo(0,-13);g.lineTo(9,10);g.lineTo(-9,10);g.closePath();g.fill();g.stroke();g.restore();
+  g.font='800 14px Arial';g.fillStyle='#fff';
+  g.lineWidth=4;g.strokeStyle='rgba(15,23,42,.85)';
+  g.strokeText('Du bist hier',sx(p.x),sz(p.z)-20);g.fillText('Du bist hier',sx(p.x),sz(p.z)-20);
+}
+function toggleMap(open){
+  const panel=$('mapPanel');if(!panel)return;
+  const show=open===undefined?!panel.classList.contains('open'):open;
+  panel.classList.toggle('open',show);
+  window.__vrMapOpen=show;
+  if(show)drawBigMap();
+}
+window.__vrToggleMap=toggleMap;
+(function bindMap(){
+  const mini=$('minimap'),big=$('bigMap');
+  if(mini){mini.title='Karte öffnen: Städte anklicken und hinreisen (Taste M)';
+    mini.addEventListener('click',()=>toggleMap(true));}
+  const close=$('mapClose');if(close)close.addEventListener('click',()=>toggleMap(false));
+  const btn=$('mapBtn');if(btn)btn.addEventListener('click',()=>toggleMap(true));
+  if(big)big.addEventListener('click',e=>{
+    const r=big.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width*big.width;
+    const py=(e.clientY-r.top)/r.height*big.height;
+    let best=null,bd=1e9;
+    mapMarkers.forEach(m=>{const d=Math.hypot(m.px-px,m.py-py);
+      if(d<bd){bd=d;best=m;}});
+    if(best&&bd<42){if(travelToCity(best.city,best.house))toggleMap(false);}
+    else message('🗺️ Tippe auf eine Stadt (zum Marktplatz) oder auf 🏠 (zu deinem Haus in der Stadt).');
+  });
+})();
 document.querySelectorAll('[data-place]').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    if(window.__vrPrisoner||state.mode==='arrest'){message('🔒 Schnellreise geht nicht: Du bist im Gefängnis (lebenslang)! Nimm dem Wächter den Schlüssel und brich aus!');return;}
     const p=places[btn.dataset.place];
-    if(state.mode!=='walk'){state.mode='walk';state.vehicle=null;player.visible=true;player.rotation.x=0;updateModeLabel();}
-    state.pos.set(p[0],0,p[1]);state.yaw=p[2];state.velY=0;
-    if(window.__vrWanted&&__vrWanted.stars>0&&window.__vrPolice)
-      __vrPolice.forEach((pc,i)=>{if(pc.userData.active){
-        pc.position.set(p[0]+34+i*7,0,p[1]+26-i*5);pc.userData.speed=10;}});
-    message(p[3]);
-    if(IS_TOUCH)$('panel').classList.remove('open');
+    if(p)travelTo(p[0],p[1],p[2],p[3]);
   });
 });
 /* Sound (optional, WebAudio) */
@@ -1926,12 +2326,12 @@ const PROFILES_KEY='velocityRushProfilesV2';
 const ALL_SHOP_IDS=['car-cabrio','car-gold','car-racer','gaming','aquarium','billard','pflanzen','whirlpool',
  'outfit-rot','outfit-gruen','outfit-gold','outfit-neon','skateboard','turboschuhe','magnet'];
 const ALL_TASK_IDS=['visit-market','visit-palace','visit-palace-inside','visit-home','visit-garage','visit-harbor',
- 'visit-airport','car-300','boat-200','plane-500','coins-5','tv-3','buy-1','billard-1','swim-1','family-talk'];
+ 'visit-airport','visit-bergstadt','visit-sonnenstadt','visit-hafenstadt','car-300','boat-200','plane-500','coins-5','tv-3','buy-1','billard-1','swim-1','family-talk'];
 function freshSave(){return{money:500,owned:[],tasks:[],visited:[],outfit:null,look:null,pcPass:null,blockWelt:null,
   stats:{car:0,plane:0,boat:0,coins:0,tv:0,obby:0,block:0,stolen:0,escapes:0,busted:0,billard:0,swim:0,family:0,prison:0}};}
 function slingshotSave(){const d=freshSave();
   d.money=99999;d.owned=ALL_SHOP_IDS.slice();d.tasks=ALL_TASK_IDS.slice();
-  d.visited=['Marktplatz','Palast','Palast innen','Mein Haus','Garage neben Haus','Seehafen','Flughafen','Stadt'];
+  d.visited=['Marktplatz','Palast','Palast innen','Mein Haus','Garage neben Haus','Seehafen','Flughafen','Hauptstadt','Bergstadt','Sonnenstadt','Hafenstadt','🏠 slingshot_bwai · Bergstadt','🏠 slingshot_bwai · Sonnenstadt','🏠 slingshot_bwai · Hafenstadt'];
   d.outfit='outfit-gold';
   d.look={skin:'#f2c49b',hairColor:'#111827',hair:'cap',shirt:'#f59e0b',cap:'#fbbf24',pants:'#111827',shoes:'#ffffff'};
   d.stats={car:5000,plane:5000,boat:3000,coins:99,tv:20,obby:3,block:50,stolen:0,escapes:0,busted:0,billard:25,swim:10,family:20,prison:0};
@@ -2179,6 +2579,9 @@ const TASKS=[
  {id:'visit-garage',icon:'🚗',name:'Besuche die Garage neben dem Haus',reward:60,check:()=>save.visited.includes('Garage neben Haus')},
  {id:'visit-harbor',icon:'⚓',name:'Besuche den Seehafen',reward:100,check:()=>save.visited.includes('Seehafen')},
  {id:'visit-airport',icon:'✈️',name:'Besuche den Flughafen',reward:100,check:()=>save.visited.includes('Flughafen')},
+ {id:'visit-bergstadt',icon:'⛰️',name:'Reise in die Bergstadt (Minimap anklicken oder Taste M, dann Stadt anklicken)',reward:150,check:()=>save.visited.some(v=>v.indexOf('Bergstadt')>=0)},
+ {id:'visit-sonnenstadt',icon:'☀️',name:'Reise in die Sonnenstadt (Karte: Taste M)',reward:150,check:()=>save.visited.some(v=>v.indexOf('Sonnenstadt')>=0)},
+ {id:'visit-hafenstadt',icon:'🚢',name:'Reise in die Hafenstadt (Karte: Taste M) – dein Haus steht in jeder Stadt!',reward:150,check:()=>save.visited.some(v=>v.indexOf('Hafenstadt')>=0)},
  {id:'car-300',icon:'🏎️',name:'Fahre 300 m mit einem Auto',reward:120,check:()=>save.stats.car>=300,prog:()=>Math.min(300,Math.floor(save.stats.car))+' / 300 m'},
  {id:'boat-200',icon:'⛵',name:'Fahre 200 m mit dem Boot im Seehafen',reward:150,check:()=>save.stats.boat>=200,prog:()=>Math.min(200,Math.floor(save.stats.boat))+' / 200 m'},
  {id:'plane-500',icon:'🛫',name:'Fliege 500 m mit einem Flugzeug',reward:200,check:()=>save.stats.plane>=500,prog:()=>Math.min(500,Math.floor(save.stats.plane))+' / 500 m'},
@@ -2473,7 +2876,7 @@ function collideMove(pos,radius){
       else if(m===dzl)pos.z=c.z1-radius;else pos.z=c.z2+radius;
     }
   }
-  pos.x=clamp(pos.x,-330,520);pos.z=clamp(pos.z,-280,440);
+  pos.x=clamp(pos.x,-760,860);pos.z=clamp(pos.z,-600,560);
 }
 
 /* ---------- Bewegung / Physik ---------- */
@@ -2662,6 +3065,15 @@ function updateAI(dt){
   }
 }
 function placeName(p){
+  for(const city of CITIES){
+    if(city.id==='hauptstadt')continue;
+    if(Math.abs(p.x-city.x)<118&&Math.abs(p.z-city.z)<118){
+      if(Math.hypot(p.x-city.houseX,p.z-city.houseZ)<26)
+        return'🏠 slingshot_bwai · '+city.name;
+      if(Math.hypot(p.x-city.x,p.z-city.z)<32)return city.name+' Marktplatz';
+      return city.name;
+    }
+  }
   if(p.x>-266&&p.x<-204&&p.z>-84&&p.z<24){
     if(p.z>=-36)return Math.abs(p.x+235)<17&&p.z>-12&&p.z<14?'Gefängnis Basketball':'Gefängnis Großer Hof';
     if(p.x<-246&&p.z<-46)return'Gefängnis Kantine';
@@ -2679,7 +3091,7 @@ function placeName(p){
   if(p.z<-104&&Math.abs(p.x)<82)return'Palast';
   if(p.x>-112&&p.x<-68&&p.z>72&&p.z<108)return'Tennisplatz';
   if(Math.hypot(p.x,p.z)<34)return'Marktplatz';
-  return'Stadt';
+  return'Hauptstadt';
 }
 function updateCamera(dt){
   const v=state.vehicle;
@@ -5058,31 +5470,30 @@ function drawMinimap(){
   const c=$('minimap'),g=c.getContext('2d');
   g.clearRect(0,0,c.width,c.height);
   g.fillStyle='#7fae62';g.fillRect(0,0,c.width,c.height);
-  const sx=x=>(x+285)/785*c.width,sz=z=>(z+250)/560*c.height;
-  g.strokeStyle='#4b5563';g.lineWidth=3;
-  [-120,-60,0,60,120].forEach(v=>{
-    g.beginPath();g.moveTo(sx(-150),sz(v));g.lineTo(sx(150),sz(v));g.stroke();
-    g.beginPath();g.moveTo(sx(v),sz(-150));g.lineTo(sx(v),sz(150));g.stroke();
-  });
-  g.beginPath();g.moveTo(sx(120),sz(60));g.lineTo(sx(330),sz(60));g.stroke();
-  g.fillStyle='#9ca3af';g.fillRect(sx(375),sz(-215),sx(405)-sx(375),sz(215)-sz(-215));
-  g.fillStyle='#1479a8';g.fillRect(0,sz(233),c.width,c.height-sz(233));
-  g.fillStyle='#cbd5e1';g.fillRect(sx(-185),sz(176),sx(185)-sx(-185),sz(233)-sz(176));
-  g.fillStyle='#e2e8f0';g.fillRect(sx(-8),sz(233),sx(8)-sx(-8),sz(292)-sz(233));
-  g.fillStyle='#dc2626';g.beginPath();g.arc(sx(15),sz(289),3.5,0,7);g.fill();
-  g.fillStyle='#fbbf24';g.beginPath();g.arc(sx(0),sz(0),5,0,7);g.fill();
-  g.fillStyle='#a855f7';g.fillRect(sx(-38),sz(-162),sx(38)-sx(-38),7);
-  g.fillStyle='#ef4444';g.fillRect(sx(82),sz(82),9,9);
-  g.fillStyle='#2563eb';g.fillRect(sx(112),sz(74),sx(152)-sx(112),sz(106)-sz(74));
-  g.fillStyle='#16a34a';g.fillRect(sx(-110),sz(76),sx(-70)-sx(-110),sz(104)-sz(76));
+  const sx=x=>(x+800)/1680*c.width,sz=z=>(z+620)/1200*c.height;
+  g.fillStyle='#1479a8';g.fillRect(sx(-490),sz(233),sx(490)-sx(-490),c.height-sz(233));
+  g.strokeStyle='#4b5563';g.lineWidth=2;g.lineCap='round';
+  const line=(x1,z1,x2,z2)=>{g.beginPath();g.moveTo(sx(x1),sz(z1));g.lineTo(sx(x2),sz(z2));g.stroke();};
+  line(-560,-430,640,-430);line(-180,-430,-180,-120);line(760,-430,760,360);
+  line(175,190,760,190);line(120,60,330,60);line(0,120,0,190);
+  [-120,-60,0,60,120].forEach(v=>{line(-150,v,150,v);line(v,-150,v,150);});
+  g.fillStyle='#9ca3af';g.fillRect(sx(378),sz(-215),sx(402)-sx(378),sz(215)-sz(-215));
   g.fillStyle='#475569';g.fillRect(sx(-266),sz(-84),sx(-204)-sx(-266),sz(24)-sz(-84));
-  g.fillStyle='#d97706';g.fillRect(sx(-250),sz(-6),sx(-220)-sx(-250),sz(10)-sz(-6));
-  g.fillStyle='#fff';g.font='bold 9px Arial';g.fillText('🔒 Gefängnis',sx(-264),sz(-88));
-  g.fillText('🎾 Tennis',sx(-108),sz(112));g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));g.fillText('Seehafen',sx(-34),sz(205));g.fillText('Meer',sx(72),sz(272));
+  g.textAlign='center';
+  CITIES.forEach(city=>{
+    g.fillStyle=city.color;g.strokeStyle='#111827';g.lineWidth=1.4;
+    g.beginPath();g.arc(sx(city.x),sz(city.z),6,0,7);g.fill();g.stroke();
+    g.fillStyle='#f59e0b';g.beginPath();g.arc(sx(city.houseX),sz(city.houseZ),4,0,7);g.fill();g.stroke();
+    g.fillStyle='#fff';g.font='bold 8px Arial';
+    g.fillText(city.name,sx(city.x),sz(city.z)-9);
+  });
+  g.font='bold 8px Arial';g.fillStyle='#fff';
+  g.fillText('✈️',sx(390),sz(-228));g.fillText('🔒',sx(-235),sz(-96));
+  g.fillText('⚓ Seehafen',sx(0),sz(262));
   const p=state.pos;
   g.save();g.translate(sx(p.x),sz(p.z));
   g.rotate(-(state.mode==='walk'?state.heading:state.vehicle?state.vehicle.userData.heading:0));
-  g.fillStyle='#fff';g.strokeStyle='#111827';g.beginPath();
+  g.fillStyle='#fff';g.strokeStyle='#111827';g.lineWidth=1.4;g.beginPath();
   g.moveTo(0,-7);g.lineTo(5,6);g.lineTo(-5,6);g.closePath();g.fill();g.stroke();g.restore();
 }
 
@@ -5487,6 +5898,8 @@ function animate(){
   // Sonne folgt Spieler für scharfe Schatten
   sun.position.set(state.pos.x+170,260,state.pos.z+110);
   sun.target.position.copy(state.pos);
+  skyDome.position.copy(state.pos);
+  sunGlow.position.set(state.pos.x+560,860,state.pos.z+365);
   updateCamera(dt);
   // HUD + Prompt + Minimap nur 10x/Sekunde (spart Tablet-CPU, Anzeige bleibt aktuell genug)
   if(nowMs-__hudMs<100){renderer.render(scene,camera);return;}
