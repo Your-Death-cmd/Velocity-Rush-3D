@@ -12,17 +12,25 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8ec9e8);
 scene.fog=new THREE.Fog(0xa8cfe8,180,720);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1600);
-const renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true});
+/* Tablet/Handy erkennen: Touch-Gerät bis 1400px Breite ODER schmales Fenster.
+   Tablets im Querformat (1024-1366px) bekamen früher das Desktop-Layout ohne Touch-Knöpfe. */
+const IS_COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;
+const IS_TOUCH=IS_COARSE&&Math.max(innerWidth,innerHeight)<=1400;
+if(IS_TOUCH)document.body.classList.add('touch-device');
+const PR_CAP=IS_TOUCH?(innerWidth*innerHeight>1600000?1.35:1.5):2;
+let curPR=Math.min(devicePixelRatio||1,PR_CAP);
+const camera=new THREE.PerspectiveCamera(innerWidth<innerHeight?72:62,innerWidth/innerHeight,.1,1600);
+const renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(curPR);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=IS_TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+window.__vrQuality={isTouch:IS_TOUCH,pixelRatio:curPR,cap:PR_CAP};
 renderer.outputEncoding=THREE.sRGBEncoding;
 scene.add(new THREE.HemisphereLight(0xdff3ff,0x5d7a4a,.95));
 const sun=new THREE.DirectionalLight(0xfff2d6,1.35);
 sun.position.set(180,260,120);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(IS_TOUCH?1024:2048,IS_TOUCH?1024:2048);
 sun.shadow.camera.left=-260;sun.shadow.camera.right=260;
 sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;sun.shadow.camera.far=700;
 scene.add(sun);scene.add(sun.target);
@@ -33,7 +41,7 @@ function tex(w,h,fn,rx,ry){
   fn(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
-  t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+  t.encoding=THREE.sRGBEncoding;t.anisotropy=IS_TOUCH?2:4;return t;
 }
 function noise(g,w,h,base,cols,n,s){
   g.fillStyle=base;g.fillRect(0,0,w,h);
@@ -215,6 +223,7 @@ for(let i=0;i<70;i++){
   if(Math.abs(x%60)<10||Math.abs(z%60)<10)continue;
   if(Math.hypot(x,z)<38)continue;
   if(z>168||(x>102&&x<162&&z>62&&z<138))continue;
+  if(x>-114&&x<-66&&z>70&&z<110)continue;               // Tennisplatz frei halten
   tree(x,z,rand(.8,1.5));
 }
 for(let x=-150;x<=150;x+=30){lamp(x+8,8);lamp(x-8,-8);lamp(8,x+8);lamp(-8,x-8);}
@@ -286,6 +295,7 @@ for(const bx of[-150,-90,-30,30,90,150])for(const bz of[-150,-90,-30,30,90,150])
   if(bz===-150&&Math.abs(bx)<=90)continue;               // Palast
   if(bx===90&&bz===90)continue;                          // mein Haus
   if(bx===150&&bz===90)continue;                         // Garage direkt neben Haus
+  if(bx===-90&&bz===90)continue;                         // Tennisplatz (Stadt)
   const tall=Math.random()<.3;
   const h=tall?rand(17,30):rand(7,13);
   const isShop=Math.abs(bx)<=90&&Math.abs(bz)<=90&&Math.random()<.55;
@@ -1709,6 +1719,7 @@ addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyE')tryEnter();
   if(e.code==='Space'&&state.mode==='basketball'&&window.__vrBasketballShoot)window.__vrBasketballShoot();
+  if(e.code==='Space'&&state.mode==='tennis'&&window.__vrTennisHit)window.__vrTennisHit();
   if(e.code==='KeyF'&&window.__vrFamilyFollow)window.__vrFamilyFollow();
   if(e.code==='KeyQ'&&window.__vrToggleDoor)window.__vrToggleDoor();
   if(e.code==='KeyR'&&state.mode==='billard'&&window.__vrBillardReset)window.__vrBillardReset();
@@ -1727,26 +1738,54 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>keys[e.code]=false);
-let dragging=false,lastMX=0,lastMY=0;
 const canvas=$('game');
-canvas.addEventListener('pointerdown',e=>{dragging=true;lastMX=e.clientX;lastMY=e.clientY;canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  state.yaw-=(e.clientX-lastMX)*.005;
-  state.pitch=clamp(state.pitch+(e.clientY-lastMY)*.004,-.25,1.25);
-  lastMX=e.clientX;lastMY=e.clientY;
+/* 1 Finger/Maus ziehen = umsehen, 2 Finger = Pinch-Zoom (Tablet) */
+const activePointers=new Map();let pinchDist=0;
+canvas.addEventListener('pointerdown',e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+  if(activePointers.size===2){const p=[...activePointers.values()];
+    pinchDist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
 });
-canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('pointermove',e=>{
+  const prev=activePointers.get(e.pointerId);if(!prev)return;
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size===2){
+    const p=[...activePointers.values()];
+    const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    if(pinchDist>0&&d>0)state.zoom=clamp(state.zoom*(pinchDist/d),4,42);
+    pinchDist=d;return;
+  }
+  state.yaw-=(e.clientX-prev.x)*.005;
+  state.pitch=clamp(state.pitch+(e.clientY-prev.y)*.004,-.25,1.25);
+});
+const endPointer=e=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinchDist=0;};
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{state.zoom=clamp(state.zoom+e.deltaY*.02,4,42);},{passive:true});
-function bindTouch(id,code){
-  const el=$(id);
-  const on=e=>{e.preventDefault();keys[code]=true;};
-  const off=e=>{e.preventDefault();keys[code]=false;};
+document.addEventListener('gesturestart',e=>e.preventDefault());
+function bindTouch(id,code,onDown){
+  const el=$(id);if(!el)return;
+  const on=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(err){}
+    el.classList.add('pressed');if(code)keys[code]=true;if(onDown)onDown();};
+  const off=e=>{e.preventDefault();el.classList.remove('pressed');if(code)keys[code]=false;};
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
-  el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);
+  el.addEventListener('pointercancel',off);el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 bindTouch('tUp','KeyW');bindTouch('tDown','KeyS');bindTouch('tLeft','KeyA');bindTouch('tRight','KeyD');
-$('tAction').addEventListener('click',()=>state.mode==='walk'?tryEnter():exitVehicle());
+bindTouch('tRun','ShiftLeft');
+bindTouch('tPitchUp','ArrowUp');bindTouch('tPitchDown','ArrowDown');
+bindTouch('tJump','Space',()=>{
+  if(state.mode==='basketball'&&window.__vrBasketballShoot)window.__vrBasketballShoot();
+  if(state.mode==='tennis'&&window.__vrTennisHit)window.__vrTennisHit();});
+bindTouch('tAction',null,()=>tryEnter());
+bindTouch('tExit',null,()=>exitVehicle());
+bindTouch('tCamera',null,()=>cycleCamera());
+bindTouch('tDoor',null,()=>{if(window.__vrToggleDoor)window.__vrToggleDoor();});
+bindTouch('tGear',null,()=>{
+  if(state.mode==='plane'&&state.vehicle){const u=state.vehicle.userData;
+    u.gearDown=!u.gearDown;u.gear.visible=u.gearDown;
+    message(u.gearDown?'Fahrwerk ausgefahren.':'Fahrwerk eingefahren.');}});
 $('panelToggle').addEventListener('click',()=>$('panel').classList.toggle('open'));
 let msgTimer=null;
 function message(t){
@@ -1766,6 +1805,7 @@ function nearestVehicle(){
 function tryEnter(){
   if(state.mode==='billard'){if(window.__vrBillardShoot)window.__vrBillardShoot();return;}
   if(state.mode==='basketball'){if(window.__vrBasketballShoot)window.__vrBasketballShoot();return;}
+  if(state.mode==='tennis'){if(window.__vrTennisHit)window.__vrTennisHit();return;}
   if(state.mode!=='walk')return;
   if(window.__vrTryInteract&&window.__vrTryInteract())return;
   if(window.__vrHandcuffed){message('🔒 Mit Handschellen kannst du kein Fahrzeug fahren!');return;}
@@ -1789,6 +1829,7 @@ function tryEnter(){
 function exitVehicle(){
   if(state.mode==='arrest'){message('🚔 Du sitzt mit Handschellen auf der Rückbank. Aussteigen geht nicht! C = Innenansicht.');return;}
   if(state.mode==='basketball'){if(window.__vrExitBasketball)window.__vrExitBasketball();return;}
+  if(state.mode==='tennis'){if(window.__vrExitTennis)window.__vrExitTennis();return;}
   if(state.mode==='billard'||state.mode==='swim'){
     if(window.__vrExitActivity)window.__vrExitActivity();return;}
   if(state.mode==='walk'||!state.vehicle)return;
@@ -1824,7 +1865,8 @@ $('cameraBtn').addEventListener('click',cycleCamera);
 $('enterBtn').addEventListener('click',tryEnter);
 $('exitBtn').addEventListener('click',exitVehicle);
 function updateModeLabel(){
-  $('mode').textContent=state.mode==='arrest'?'🚔 Rückbank':window.__vrPrisoner?'🔒 Gefängnis':state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':state.mode==='billard'?'🎱 Billard':state.mode==='basketball'?'🏀 Basketball':state.mode==='swim'?'🏊 Baden':'Flugzeug';
+  document.body.dataset.mode=state.mode;
+  $('mode').textContent=state.mode==='arrest'?'🚔 Rückbank':window.__vrPrisoner?'🔒 Gefängnis':state.mode==='walk'?(state.cameraMode===1?'1. Person':'Zu Fuß'):state.mode==='car'?'Auto':state.mode==='boat'?'Boot':state.mode==='billard'?'🎱 Billard':state.mode==='basketball'?'🏀 Basketball':state.mode==='tennis'?'🎾 Tennis':state.mode==='swim'?'🏊 Baden':'Flugzeug';
 }
 const places={
  market:[0,17,0,'Marktplatz: Brunnen, Stände und Rathaus.'],
@@ -1835,6 +1877,7 @@ const places={
  pool:[218,226,0,'🏊 Schwimmbad am Seehafen: Mit E ins Wasser, WASD schwimmen, X raus. Daneben ist das Meer zum Baden!'],
  family:[86,112,0,'👨‍👩‍👧‍👦 Deine Familie ist im Haus: E = reden, F = sie folgen dir / bleiben hier.'],
  airport:[372,168,-Math.PI/4,'Flughafen: Das Startflugzeug steht auf der Bahn. E einsteigen, W Schub, ↑ abheben.'],
+ tennis:[-90,107,Math.PI,'🎾 Tennisplatz in der Stadt! E am Eingang = gegen Tamara spielen. Nordwand: die besten Spieler aller Zeiten – mit TAMARA in Gold!'],
  prison:[-196,-60,-Math.PI/2,'🔒 Gefängnis: Zellen, Wächter und ein großes Tor. Wer ein Auto klaut und erwischt wird, landet hier – lebenslang!'],
  city:[34,34,Math.PI/4,'Stadt: Häuser, Geschäfte, Straßen und Autos.']
 };
@@ -1848,6 +1891,7 @@ document.querySelectorAll('[data-place]').forEach(btn=>{
       __vrPolice.forEach((pc,i)=>{if(pc.userData.active){
         pc.position.set(p[0]+34+i*7,0,p[1]+26-i*5);pc.userData.speed=10;}});
     message(p[3]);
+    if(IS_TOUCH)$('panel').classList.remove('open');
   });
 });
 /* Sound (optional, WebAudio) */
@@ -2147,6 +2191,7 @@ const TASKS=[
  {id:'prison-duschen',icon:'🚿',name:'Dusche im Gefängnis (E bei den Duschen)',reward:60,check:()=>(save.stats.prisonShower||0)>=1},
  {id:'prison-besuch',icon:'👨‍👩‍👧',name:'Sprich im Besuchsraum durchs Glas (E)',reward:80,check:()=>(save.stats.prisonVisit||0)>=1},
  {id:'prison-basketball',icon:'🏀',name:'Wirf einen Korb beim Basketball im Gefängnis-Hof (E am Platz)',reward:80,check:()=>(save.stats.basketball||0)>=1,prog:()=>Math.min(1,save.stats.basketball||0)+' / 1 Korb'},
+ {id:'tennis-point',icon:'🎾',name:'Gewinne einen Punkt gegen Tamara auf dem Tennisplatz in der Stadt (E am Eingang)',reward:80,check:()=>(save.stats.tennis||0)>=1,prog:()=>Math.min(1,save.stats.tennis||0)+' / 1 Punkt'},
  {id:'prison-escape',icon:'🔑',name:'Brich aus dem Gefängnis aus: Wächter-Schlüssel nehmen (E am Gitter) und durchs Tor raus!',reward:250,check:()=>(save.stats.prison||0)>=1}
 ];
 function renderTasks(){
@@ -2631,6 +2676,7 @@ function placeName(p){
   if(p.z>172)return'Seehafen';
   if(p.z<-136&&p.z>-164&&Math.abs(p.x)<68)return'Palast innen';
   if(p.z<-104&&Math.abs(p.x)<82)return'Palast';
+  if(p.x>-112&&p.x<-68&&p.z>72&&p.z<108)return'Tennisplatz';
   if(Math.hypot(p.x,p.z)<34)return'Marktplatz';
   return'Stadt';
 }
@@ -2639,6 +2685,9 @@ function updateCamera(dt){
   if(state.mode==='billard'){
     camera.position.lerp(new THREE.Vector3(81,13.6,104.5),1-Math.pow(.001,dt));
     camera.lookAt(81,6.4,96.6);return;}
+  if(state.mode==='tennis'){
+    camera.position.lerp(new THREE.Vector3(-90,27,124),1-Math.pow(.001,dt));
+    camera.lookAt(-90,0,88);return;}
   if(state.mode==='swim'){
     const eye=new THREE.Vector3(state.pos.x,state.pos.y+2.6,state.pos.z);
     const cx=eye.x+Math.sin(state.yaw)*Math.cos(state.pitch)*9;
@@ -3241,7 +3290,8 @@ const PRISON={x1:-266,x2:-204,z1:-84,z2:24,gateX:-204,gateZ:-60,
 const prison={phase:'none',prisoner:false,handcuffs:false,hasKey:false,lying:false,
   cellLocked:true,corridorLocked:true,gateLocked:true,timer:0,car:null,waypoints:[],
   wpI:0,guardDir:1,guardPause:0,guardHint:false,caughtCooldown:0,sentence:'lebenslang',
-  escapeLock:0,yardTime:false,eating:0,eatSeat:null};
+  escapeLock:0,yardTime:false,eating:0,eatSeat:null,
+  escapeAttempts:0,highSecurity:false,highSecGroup:null,highSecBars:null,ankleMonitor:null};
 window.__vrPrison=prison;window.__vrState=state;
 
 /* --- Handschellen + Schlüssel an der Spielerfigur --- */
@@ -3262,11 +3312,19 @@ const handKey=new THREE.Group();handKey.visible=false;player.add(handKey);
   box(handKey,.16,.07,.07,MAT.gold,.36,.42,.55);
   box(handKey,.13,.07,.07,MAT.gold,.35,.56,.55);
 })();
+const ankleMonitor=new THREE.Group();ankleMonitor.visible=false;player.add(ankleMonitor);
+(function buildAnkleMonitor(){
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.21,.055,8,20),M(0x111827,{roughness:.4}));
+  band.position.set(.2,.18,0);band.rotation.x=Math.PI/2;ankleMonitor.add(band);
+  box(ankleMonitor,.2,.16,.12,M(0xdc2626,{emissive:0x991b1b,emissiveIntensity:.8}),.2,.18,.2);
+})();
+prison.ankleMonitor=ankleMonitor;
 function setHandcuffs(on){
   prison.handcuffs=on;window.__vrHandcuffed=on;cuffGroup.visible=on;
   if(player.userData.arms)player.userData.arms.forEach(a=>{a.rotation.x=on?-.85:0;});
 }
 function setHasKey(on){
+  if(on&&!prison.hasKey&&prison.prisoner)prison.escapeAttempts++;
   prison.hasKey=on;handKey.visible=on;
   if(prison.guardKey)prison.guardKey.visible=!on;
   updatePrisonUI();
@@ -3276,9 +3334,16 @@ function updatePrisonUI(){
   const hud=$('prisonHud');if(!hud)return;
   hud.style.display=prison.prisoner?'block':'none';
   const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
-  $('prisonHudText').textContent=prison.hasKey?'🔑 Schlüssel! Raus hier!'
-    :prison.escapeLock>0?'🔒 LEBENSLANG · Ausbruch in '+mm+':'+ss+' · Hofgang: essen + Basketball'
-    :'🔒 LEBENSLANG · Zelle 2 · Schlüssel-Chance!';
+  const att=' · Versuche '+(prison.escapeAttempts||0)+'/10';
+  $('prisonHudText').textContent=prison.hasKey?'🔑 Schlüssel! Raus hier!'+att
+    :prison.escapeLock>0?(prison.highSecurity?'🚨 HOCHSICHERHEIT':'🔒 LEBENSLANG')+
+      ' · Ausbruch in '+mm+':'+ss+att+' · Hofgang erlaubt'
+    :'🔒 LEBENSLANG · Schlüssel-Chance!'+att;
+  if(prison.highSecGroup)prison.highSecGroup.visible=!!(prison.highSecurity&&prison.prisoner);
+  if(prison.highSecBars)prison.highSecBars.visible=
+    !!(prison.highSecurity&&prison.prisoner&&!prison.yardTime&&!prison.hasKey);
+  if(prison.ankleMonitor)prison.ankleMonitor.visible=
+    !!(prison.highSecurity&&prison.prisoner);
 }
 
 /* --- Gefängnis-Gebäude --- */
@@ -3461,6 +3526,27 @@ const guardKey=new THREE.Group();guard.add(guardKey);prison.guardKey=guardKey;
 const officer=uniformPerson(0x2563eb,0x1d4ed8,'POLIZIST','#1d4ed8');
 officer.visible=false;officer.position.set(-196,0,-52);
 prison.officer=officer;
+/* Hochsicherheits-Zelle (gewaltfreie Strafe nach >10 Versuchen):
+   Extra-Gitter vor Zelle 2, rote Warnlichter, Schild. Wird erst bei
+   Hochsicherheit sichtbar, beim Hofgang oeffnet/verschwindet das Gitter. */
+(function buildHighSecurity(){
+  const grp=new THREE.Group();grp.visible=false;world.add(grp);
+  const bars=new THREE.Group();grp.add(bars);
+  const steel=M(0x1f2937,{roughness:.35,metalness:.7});
+  box(bars,3.4,.3,.22,steel,-241,3.35,-69.45);
+  box(bars,3.4,.3,.22,steel,-241,.18,-69.45);
+  for(let i=0;i<8;i++)cyl(bars,.07,.07,3.3,steel,-242.45+i*.42,1.75,-69.45,8);
+  box(bars,.62,.8,.34,MAT.gold,-239.85,1.6,-69.3);       // grosses Schloss
+  const red=M(0xdc2626,{emissive:0x991b1b,emissiveIntensity:1});
+  [-242.8,-239.2].forEach(x=>{
+    sph(grp,.24,red,x,3.75,-69.35);
+    box(grp,.18,.5,.18,MAT.dark,x,3.4,-69.45);
+  });
+  sign(grp,'🚨 HOCHSICHERHEIT',8.5,1.45,-241,4.75,-69.35,0,'#7f1d1d','#fecaca');
+  sign(grp,'FUSSFESSEL · EXTRA-GITTER',7,1.1,-241,.75,-69.3,0,'#111827','#fca5a5');
+  plane(grp,11,9,M(0x991b1b,{roughness:1}),-244,.09,-75); // roter Zellenboden
+  prison.highSecGroup=grp;prison.highSecBars=bars;
+})();
 
 /* ===== Gefängnis realistischer: Kantine, Duschen, Besuch, Kameras, Wachen =====
    Westbau: Kantine (Norden) + Duschen (Süden). Ostbau: Besuchsraum.
@@ -3940,6 +4026,7 @@ window.__vrBasketball=bb;
 function bbMessage(){return '🏀 BASKETBALL Du '+bb.score+' : '+bb.opp+' Inhaftierte · Zeit '+Math.ceil(bb.timer)+' s · WASD laufen, E/Leertaste werfen wenn der Balken in der Mitte ist!';}
 window.__vrStartBasketball=function(){
   if(state.mode!=='walk')return false;
+  if(!prison.hasKey)prison.guardAlert=false; // Basketball = Hofgang, keine Jagd
   state.mode='basketball';bb.active=true;bb.score=0;bb.opp=0;bb.shots=0;bb.timer=90;
   bb.meter=0;bb.dir=1;bb.ballState='held';
   state.pos.set(BB_COURT.cx-3,0,BB_COURT.cz);state.heading=Math.PI/2;state.yaw=-Math.PI/2;
@@ -4046,6 +4133,291 @@ window.__vrBasketballPrompt=function(){
 };
 
 
+/* ===== Tennisplatz in der Stadt: gegen Tamara + Wand der Besten =====
+   Stadtblock x -110..-70, z 76..104 (statt Haus). Nordwand = Wand der
+   besten Spieler aller Zeiten, TAMARA gross in Gold. Spielbar: E am
+   Eingang, WASD laufen, E/Leertaste schlagen, erster mit 5 Punkten gewinnt. */
+const TN_COURT={cx:-90,cz:90,x1:-106,x2:-74,z1:82,z2:98,netX:-90};
+const tn={active:false,score:0,opp:0,rally:0,state:'idle',timer:0,swing:0,
+  ballT:0,ballDur:1,ballFrom:null,ballTo:null,ball:null,tamara:null,fans:[]};
+window.__vrTennis=tn;
+function makeRacket(color){
+  const g=new THREE.Group();
+  const handle=cyl(g,.045,.055,.62,M(0x5b3a24,{map:TEX.wood}),0,-.28,0,8);
+  const head=new THREE.Mesh(new THREE.TorusGeometry(.42,.05,8,28),M(color,{roughness:.35,metalness:.4}));
+  head.position.y=.42;head.scale.set(.82,1.12,1);head.castShadow=true;g.add(head);
+  for(let i=-2;i<=2;i++){
+    box(g,.018,.82,.018,MAT.white,i*.14,.42,0);
+    box(g,.62,.018,.018,MAT.white,0,.42+i*.17,0);
+  }
+  return g;
+}
+const playerRacket=makeRacket(0x2563eb);
+playerRacket.position.set(.68,1.05,.3);playerRacket.rotation.z=-.5;
+playerRacket.visible=false;player.add(playerRacket);tn.playerRacket=playerRacket;
+(function buildTennis(){
+  const cx=TN_COURT.cx,cz=TN_COURT.cz;
+  plane(world,44,32,M(0x2f7a3d,{roughness:1}),cx,.06,cz);            // Aussen-Gruen
+  plane(world,38,22,M(0x1d6fb8,{roughness:.85}),cx,.1,cz);           // Hartplatz blau
+  plane(world,34,18,M(0x2e8b57,{roughness:.9}),cx,.12,cz);           // Spielfeld gruen
+  const line=M(0xffffff);
+  // Linien: Grundlinien, Doppel-/Einzel-Seitenlinien, Aufschlaglinien, Mitte
+  plane(world,.4,16,line,TN_COURT.x1,.16,cz);plane(world,.4,16,line,TN_COURT.x2,.16,cz);
+  plane(world,32,.4,line,cx,.16,TN_COURT.z1);plane(world,32,.4,line,cx,.16,TN_COURT.z2);
+  plane(world,32,.3,line,cx,.16,84);plane(world,32,.3,line,cx,.16,96);
+  plane(world,.35,12,line,-97,.16,cz);plane(world,.35,12,line,-83,.16,cz);
+  plane(world,14,.3,line,cx,.16,cz);
+  // Netz mit Pfosten + weisser Kante
+  const netMat=M(0x111827,{transparent:true,opacity:.55,roughness:.6});
+  box(world,.12,1.05,19,netMat,TN_COURT.netX,.58,cz);
+  box(world,.2,.16,19,MAT.white,TN_COURT.netX,1.16,cz);
+  [80.4,99.6].forEach(z=>{cyl(world,.09,.11,1.35,MAT.dark,TN_COURT.netX,.67,z,10);
+    collide(TN_COURT.netX,z,.6,.6);});
+  collide(TN_COURT.netX,cz,.5,19);
+  /* --- Wand der besten Spieler aller Zeiten (Nordwand) --- */
+  box(world,38,8,1,M(0x1e3a5f,{map:TEX.brick}),cx,4,77);
+  box(world,39,.7,1.5,MAT.gold,cx,8.3,77);
+  collide(cx,77,38.5,1.4);
+  const wc=document.createElement('canvas');wc.width=1536;wc.height=320;
+  const g=wc.getContext('2d');
+  const grad=g.createLinearGradient(0,0,0,320);
+  grad.addColorStop(0,'#12355b');grad.addColorStop(1,'#0b2440');
+  g.fillStyle=grad;g.fillRect(0,0,1536,320);
+  g.strokeStyle='#fbbf24';g.lineWidth=10;g.strokeRect(12,12,1512,296);
+  g.textAlign='center';g.fillStyle='#ffffff';
+  g.font='900 52px Arial';
+  g.fillText('🏆 WAND DER BESTEN SPIELER ALLER ZEITEN 🏆',768,64);
+  g.fillStyle='#fbbf24';g.font='900 96px Arial';
+  g.fillText('⭐ TAMARA ⭐',768,162);
+  g.fillStyle='#ffffff';g.font='800 40px Arial';
+  g.fillText('Novak Djokovic · Serena Williams · Roger Federer · Rafael Nadal',768,222);
+  g.fillText('Steffi Graf · Margaret Court · Pete Sampras · Chris Evert',768,268);
+  g.font='700 34px Arial';g.fillStyle='#bfdbfe';
+  g.fillText('Martina Navratilova · Boris Becker · Angelique Kerber · Carlos Alcaraz',768,306);
+  const wallTex=new THREE.CanvasTexture(wc);
+  const wallFace=new THREE.Mesh(new THREE.PlaneGeometry(37,7.7),
+    new THREE.MeshBasicMaterial({map:wallTex}));
+  wallFace.position.set(cx,4,77.56);world.add(wallFace);
+  // Goldene Namens-Schilder unter der Wand
+  sign(world,'⭐ TAMARA',9,1.5,cx,1.15,77.8,0,'#92400e','#fde68a');
+  // Zaun rundherum, Eingang Sueden (Luecke x -94..-86)
+  const fenceMat=M(0x14532d,{transparent:true,opacity:.38,roughness:.7});
+  function fence(x,z,w,d){
+    box(world,w,3,d,fenceMat,x,1.5,z);
+    box(world,w===.15?.22:w,.14,d===.15?.22:d,MAT.dark,x,3.05,z);
+    const n=Math.max(2,Math.floor(Math.max(w,d)/5));
+    for(let i=0;i<=n;i++){const t=i/n;
+      cyl(world,.06,.06,3.2,MAT.dark,w>d?x-w/2+t*w:x,1.6,w>d?z:z-d/2+t*d,8);}
+    collide(x,z,Math.max(w,.5),Math.max(d,.5));
+  }
+  fence(-102,104,16,.15);fence(-78,104,16,.15);       // Sueden mit Eingang
+  fence(-110,90.5,.15,27);fence(-70,90.5,.15,27);     // West / Ost
+  sign(world,'🎾 TENNISPLATZ · E = GEGEN TAMARA',17,2,cx,4.1,104.4,0,'#14532d','#ffffff');
+  sign(world,'🏆 TAMARA & DIE BESTEN',14,1.7,cx,3.4,103.6,Math.PI,'#12355b','#fbbf24');
+  // Schiedsrichter-Stuhl, Baenke, Flutlicht, Ballkorb
+  const chair=new THREE.Group();chair.position.set(cx,0,101.8);world.add(chair);
+  [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]].forEach(p=>cyl(chair,.07,.07,3.4,MAT.dark,p[0],1.7,p[1],8));
+  box(chair,1.7,.18,1.7,MAT.wood,0,3.45,0);box(chair,1.7,1.2,.16,MAT.wood,0,4.1,.8);
+  cone(chair,1.7,.7,M(0x16a34a),0,5.3,0,4).rotation.y=Math.PI/4;
+  collide(cx,101.8,2,2);
+  bench(-100,102.5,Math.PI);bench(-80,102.5,Math.PI);
+  [[-108,79],[-72,79],[-108,102],[-72,102]].forEach(p=>{
+    cyl(world,.12,.16,8,MAT.dark,p[0],4,p[1],8);
+    box(world,1.8,.7,.35,MAT.warmWindow,p[0],8.2,p[1]);collide(p[0],p[1],.6,.6);});
+  cyl(world,.55,.42,.8,M(0x2563eb),-104,.4,101,14);
+  for(let i=0;i<6;i++)sph(world,.24,M(0xc6e83c,{roughness:.6}),
+    -104+rand(-.3,.3),.88,101+rand(-.3,.3));
+  tree(-113,109,1.2);tree(-67,109,1.2);tree(-113,71,1.1);tree(-67,71,1.1);
+  /* Gegnerin Tamara (Ostseite) mit Schlaeger + Namensschild */
+  const tamara=makePerson({shirt:0xec4899,pants:0xffffff,hair:0x3b2314,
+    cap:0xec4899,longHair:true,scale:1.02});
+  tamara.position.set(-76,0,cz);tamara.rotation.y=-Math.PI/2;
+  sign(tamara,'⭐ TAMARA',2.6,.65,0,2.85,0,0,'#92400e','#fde68a');
+  const tr=makeRacket(0xec4899);tr.position.set(.68,1.05,.3);tr.rotation.z=-.5;
+  tamara.add(tr);tn.tamara=tamara;tn.tamaraRacket=tr;
+  // Fans hinter dem Suedzaun
+  [['Fan',0xf59e0b,-98],['Fan',0x2563eb,-90],['Fan',0x16a34a,-82]].forEach((d,i)=>{
+    const fan=makePerson({shirt:d[1],pants:0x334155,hair:0x111827,cap:d[1],scale:.95});
+    fan.position.set(d[2],0,106.5);fan.rotation.y=Math.PI;
+    tn.fans.push({mesh:fan,phase:i*2.1});
+  });
+  // Tennisball
+  const ball=new THREE.Group();
+  sph(ball,.27,M(0xc6e83c,{roughness:.55}),0,0,0);
+  const seam=new THREE.Mesh(new THREE.TorusGeometry(.27,.022,6,22),MAT.white);
+  seam.rotation.x=Math.PI/2.4;ball.add(seam);
+  ball.position.set(-75.2,.5,cz);world.add(ball);tn.ball=ball;
+})();
+function tnMessage(){
+  return '🎾 TENNIS Du '+tn.score+' : '+tn.opp+' Tamara · Erster mit 5 Punkten gewinnt!';
+}
+window.__vrNearTennis=function(){
+  if(state.mode!=='walk'||window.__vrPrisoner)return false;
+  const p=state.pos;
+  return (p.x>-109&&p.x<-71&&p.z>78&&p.z<103.5)||
+    Math.hypot(p.x-TN_COURT.cx,p.z-104)<7;
+};
+function tnServe(){
+  tn.state='toPlayer';tn.ballT=0;
+  tn.ballFrom=new THREE.Vector3(tn.tamara.position.x-.7,1.5,tn.tamara.position.z);
+  tn.ballTo=new THREE.Vector3(rand(-104,-94),.35,rand(84.5,95.5));
+  tn.ballDur=clamp(tn.ballFrom.distanceTo(tn.ballTo)/(16.5+tn.rally*.6),1.0,1.55);
+}
+function tnPoint(playerWon){
+  if(playerWon){
+    tn.score++;save.stats.tennis=(save.stats.tennis||0)+1;
+    save.money+=10;saveGame();updateMoneyUI();
+    message('🎉 PUNKT FÜR DICH! +10 € · '+tnMessage());
+  }else{
+    tn.opp++;message('😅 Punkt für Tamara. Lauf zum Ball und schlag mit E! · '+tnMessage());
+  }
+  tn.rally=0;
+  if(tn.score>=5||tn.opp>=5){tn.state='end';tn.timer=1.8;}
+  else{tn.state='serveWait';tn.timer=1.5;}
+}
+window.__vrStartTennis=function(){
+  if(state.mode!=='walk')return false;
+  if(window.__vrPrisoner){message('🔒 Tennis geht erst nach dem Ausbruch!');return true;}
+  tn.active=true;tn.score=0;tn.opp=0;tn.rally=0;
+  tn.state='serveWait';tn.timer=1.6;tn.swing=0;
+  state.mode='tennis';state.vehicle=null;state.cameraMode=0;
+  state.pos.set(-103,0,TN_COURT.cz);state.heading=Math.PI/2;state.yaw=0;state.velY=0;
+  player.visible=true;player.rotation.set(0,Math.PI/2,0);
+  playerRacket.visible=true;
+  tn.tamara.position.set(-76,0,TN_COURT.cz);tn.tamara.rotation.y=-Math.PI/2;
+  updateModeLabel();
+  message('🎾 TENNIS gegen TAMARA! WASD laufen, E/Leertaste schlagen, wenn der Ball nah ist. Erster mit 5 Punkten gewinnt (+100 €). X = aufhören.');
+  return true;
+};
+window.__vrTennisHit=function(){
+  if(state.mode!=='tennis'||!tn.active)return;
+  tn.swing=.35;
+  if(tn.state!=='toPlayer'){
+    message('🎾 Warte, bis Tamara den Ball zu dir schlägt … '+tnMessage());return;
+  }
+  const d=Math.hypot(tn.ball.position.x-state.pos.x,tn.ball.position.z-state.pos.z);
+  if(d>4.4||tn.ballT<.25){
+    message('🎾 Ball zu weit weg! Lauf hin (WASD, Shift = schnell), dann E drücken!');
+    return;
+  }
+  const quality=clamp(1-d/4.4,0,1);
+  tn.rally++;
+  tn.state='toTamara';tn.ballT=0;
+  tn.ballFrom=tn.ball.position.clone();
+  const corner=tn.tamara.position.z<TN_COURT.cz?rand(93,96):rand(84,87);
+  tn.ballTo=new THREE.Vector3(rand(-84,-75.5),.35,
+    quality>.55?corner:rand(85,95));
+  tn.ballDur=clamp(tn.ballFrom.distanceTo(tn.ballTo)/(20+quality*9),.7,1.25);
+  message(quality>.7?'💥 Starker Schlag in die Ecke!':'🎾 Gut getroffen! Ballwechsel '+tn.rally+' …');
+};
+window.__vrExitTennis=function(){
+  const won=tn.score>tn.opp;
+  if(tn.active&&tn.score>=5){
+    save.money+=100;save.stats.tennisWins=(save.stats.tennisWins||0)+1;
+    saveGame();updateMoneyUI();
+  }
+  tn.active=false;tn.state='idle';state.mode='walk';
+  playerRacket.visible=false;
+  state.pos.set(TN_COURT.cx,0,102);state.heading=Math.PI;
+  player.rotation.set(0,Math.PI,0);
+  if(player.userData.arms)player.userData.arms.forEach(a=>a.rotation.x=0);
+  if(player.userData.legs)player.userData.legs.forEach(l=>l.rotation.x=0);
+  tn.tamara.position.set(-76,0,TN_COURT.cz);tn.tamara.rotation.y=-Math.PI/2;
+  message('🎾 Tennis vorbei: Du '+tn.score+' : '+tn.opp+' Tamara'+
+    (tn.score>=5?' – GEWONNEN gegen Tamara! +100 € 🏆':
+     won?' – Du führst! Nochmal mit E am Platz.':
+     ' – Tamara gewinnt. Nochmal mit E versuchen!'));
+  updateModeLabel();
+};
+window.__vrUpdateTennis=function(dt){
+  // Fans winken immer
+  tn.fans.forEach(f=>{
+    f.mesh.position.y=Math.abs(Math.sin(elapsed*3+f.phase))*.14;
+    if(f.mesh.userData.arms)f.mesh.userData.arms.forEach((a,k)=>
+      a.rotation.x=-2.4+Math.sin(elapsed*5+f.phase+k*2)*.5);
+  });
+  if(!tn.active){
+    // Tamara prellt den Ball und wartet auf ein Spiel
+    tn.tamara.position.set(-76,0,TN_COURT.cz+Math.sin(elapsed*.7)*2.5);
+    tn.tamara.rotation.y=-Math.PI/2;
+    if(tn.tamara.userData.arms)tn.tamara.userData.arms[1].rotation.x=
+      -.8+Math.sin(elapsed*5.5)*.35;
+    tn.ball.position.set(tn.tamara.position.x-.75,
+      .3+Math.abs(Math.sin(elapsed*5.5))*.85,tn.tamara.position.z);
+    tn.ball.rotation.x+=dt*5;
+    return 0;
+  }
+  // Spieler in seiner Haelfte bewegen (WASD, Shift schnell), Blick zum Netz
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const speed=(keys.ShiftLeft||keys.ShiftRight)?9:6;
+  if(f||s){
+    const len=Math.hypot(f,s);
+    state.pos.x=clamp(state.pos.x+s/len*speed*dt,-107,-91.4);
+    state.pos.z=clamp(state.pos.z-f/len*speed*dt,81,99);
+    state.walkPhase+=dt*12;
+  }
+  state.pos.y=0;state.heading=Math.PI/2;
+  player.position.copy(state.pos);player.rotation.y=Math.PI/2;
+  const swingLeg=(f||s)?Math.sin(state.walkPhase)*.65:0;
+  if(player.userData.legs){
+    player.userData.legs[0].rotation.x=swingLeg;
+    player.userData.legs[1].rotation.x=-swingLeg;
+  }
+  if(tn.swing>0)tn.swing-=dt;
+  if(player.userData.arms)
+    player.userData.arms[1].rotation.x=tn.swing>0?-2.2+tn.swing*4:-.65;
+  playerRacket.rotation.z=tn.swing>0?-1.7+tn.swing*3.4:-.5;
+  // Tamara: zum Ball laufen (beim Rueckschlag) oder zur Mitte zurueck
+  if(tn.state==='toTamara'&&tn.ballTo){
+    moveToward(tn.tamara,tn.ballTo.x,tn.ballTo.z,
+      Math.min(8.2,5.7+tn.rally*.3),dt);
+  }else if(tn.state==='serveWait'||tn.state==='end'){
+    moveToward(tn.tamara,-76,TN_COURT.cz,4.5,dt);
+  }
+  tn.tamara.rotation.y=-Math.PI/2;
+  if(tn.tamara.userData.arms)
+    tn.tamara.userData.arms[1].rotation.x=
+      (tn.state==='serveWait'&&tn.timer<.45)?-2.3:-.65;
+  // Ball-Zustaende
+  if(tn.state==='serveWait'||tn.state==='end'){
+    tn.ball.position.set(tn.tamara.position.x-.75,
+      .3+Math.abs(Math.sin(elapsed*6))*.8,tn.tamara.position.z);
+    tn.timer-=dt;
+    if(tn.timer<=0){
+      if(tn.state==='end')window.__vrExitTennis();
+      else tnServe();
+    }
+  }else if(tn.state==='toPlayer'||tn.state==='toTamara'){
+    tn.ballT+=dt/tn.ballDur;
+    const t=Math.min(1,tn.ballT);
+    tn.ball.position.lerpVectors(tn.ballFrom,tn.ballTo,t);
+    tn.ball.position.y+=Math.sin(t*Math.PI)*1.7;
+    tn.ball.rotation.x+=dt*10;
+    if(t>=1){
+      if(tn.state==='toPlayer'){
+        tnPoint(false); // Ball nicht getroffen
+      }else{
+        const d=Math.hypot(tn.tamara.position.x-tn.ballTo.x,
+          tn.tamara.position.z-tn.ballTo.z);
+        if(d<2.5){
+          tn.rally++;
+          message('🎾 Tamara schlägt zurück! Lauf zum Ball + E! · '+tnMessage());
+          tnServe();
+        }else tnPoint(true);
+      }
+    }
+  }
+  return (f||s)?speed*3.6:0;
+};
+window.__vrTennisPrompt=function(){
+  if(state.mode!=='tennis')return '';
+  const hint=tn.state==='toPlayer'?'🏃 Ball kommt! Lauf hin + E schlagen!':
+    tn.state==='toTamara'?'👀 Tamara läuft zum Ball …':
+    tn.state==='serveWait'?'🎾 Tamara schlägt gleich auf …':'';
+  return '🎾 Du '+tn.score+':'+tn.opp+' Tamara · WASD laufen · E/Leertaste schlagen · X aufhören · '+hint;
+};
+
+
 function inCell(p){
   p=p||state.pos;
   return p.x>PRISON.cell.x1&&p.x<PRISON.cell.x2&&p.z>PRISON.cell.z1&&p.z<PRISON.cell.z2;
@@ -4054,6 +4426,12 @@ function inPrison(p){
   p=p||state.pos;
   return p.x>PRISON.x1&&p.x<PRISON.x2&&p.z>PRISON.z1&&p.z<PRISON.z2;
 }
+/* Hofgang ist erlaubt: Essen/Basketball/Hofgang ohne Schlüssel darf der
+   Wächter NIE verfolgen. Gejagt wird nur bei Ausbruch (Schlüssel geklaut). */
+function yardAllowed(){
+  return !!(!prison.hasKey&&(prison.yardTime||prison.eating>0||state.mode==='basketball'));
+}
+window.__vrYardAllowed=yardAllowed;
 function angleLerp(a,b,t){
   let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;
   return a+d*Math.min(1,t);
@@ -4088,6 +4466,7 @@ window.__vrStartArrest=function(stars,fine){
     const d=pc.position.distanceTo(state.pos);if(d<bd){bd=d;car=pc;}}});
   if(!car)car=policeCars[0];
   prison.car=car;prison.phase='cuffing';prison.timer=2.6;prison.prisoner=true;
+  prison.escapeAttempts=0;prison.highSecurity=false;
   prison.lying=false;window.__vrLying=false;
   if(typeof swimZone!=='undefined')swimZone=null;
   if(familyFollow)window.__vrFamilyFollow();
@@ -4117,6 +4496,7 @@ window.__vrStartArrest=function(stars,fine){
 /* --- In Zelle bringen / erwischt / ausgebrochen --- */
 function enterCell(){
   prison.phase='cell';prison.prisoner=true;
+  prison.escapeAttempts=0;prison.highSecurity=false; // neuer Besuch: Zaehler neu
   prison.escapeLock=600;prison.yardTime=false;prison.eating=0; // 10 Min kein Ausbruch
   state.mode='walk';state.vehicle=null;player.visible=true;
   state.pos.set(-244,0,-74.5);state.heading=Math.PI;state.yaw=0;state.velY=0;
@@ -4127,11 +4507,21 @@ function enterCell(){
   officer.visible=false;
   guard.position.set(-224,0,-66);prison.guardDir=-1;prison.guardPause=0;prison.guardAlert=false;
   updateModeLabel();updatePrisonUI();
-  message('🔒 ZELLE 2 – LEBENSLANG! 10 Minuten kannst du NICHT ausbrechen (Countdown oben). Am Gitter E = Hofgang: 🍽️ essen + 🏀 Basketball mit den Inhaftierten. Danach Schlüssel-Chance!');updatePrisonUI();
+  message('🔒 ZELLE 2 – LEBENSLANG! 10 Minuten kannst du NICHT ausbrechen (Countdown oben). Am Gitter E = Hofgang: 🍽️ essen + 🏀 Basketball. Ausbruch-Versuche: 0/10 – nach mehr als 10 gescheiterten Versuchen gibt es Hochsicherheit + Geldstrafe + 20 Min kein Ausbruch!');updatePrisonUI();
 }
 function caughtByGuard(){
   prison.phase='cell';setHasKey(false);prison.lying=false;window.__vrLying=false;
-  prison.escapeLock=600;prison.yardTime=false;prison.eating=0; // wieder 10 Min Sperre
+  // Schwere, gewaltfreie Strafe erst nach MEHR als 10 Versuchen in diesem Besuch
+  const severe=prison.escapeAttempts>10;
+  let fine=0;
+  if(severe){
+    prison.highSecurity=true;
+    fine=Math.min(1000,Math.max(0,save.money));save.money-=fine;
+    save.stats.highSecurity=(save.stats.highSecurity||0)+1;
+    saveGame();updateMoneyUI();
+  }
+  prison.escapeLock=severe?1200:600; // Hochsicherheit: 20 statt 10 Min kein Ausbruch
+  prison.yardTime=false;prison.eating=0;
   setPrisonDoor(prisonDoors.yard,false,true);
   player.rotation.set(0,Math.PI,0);
   state.pos.set(-244,0,-74.5);state.heading=Math.PI;state.velY=0;
@@ -4140,11 +4530,16 @@ function caughtByGuard(){
   setPrisonDoor(prisonDoors.gate,false,true);
   guard.position.set(-224,0,-66);prison.guardDir=-1;prison.guardPause=2;prison.guardAlert=false;
   prison.caughtCooldown=4;updatePrisonUI();
-  message('👮 ERWISCHT! Zurück in Zelle 2 – wieder 10 Minuten kein Ausbruch. Hofgang (E am Gitter): essen + Basketball, danach Schlüssel-Chance!');updatePrisonUI();
+  message(severe
+    ?'🚨 HOCHSICHERHEIT! Das war Ausbruch-Versuch '+prison.escapeAttempts+' (mehr als 10 in diesem Besuch)! Schwere Strafe ohne Gewalt: Hochsicherheits-Zelle mit Extra-Gitter und Fußfessel, '+fine+' € Geldstrafe und 20 Minuten kein Ausbruch. Hofgang (E am Gitter): essen + Basketball bleibt erlaubt, der Wächter verfolgt dich dabei nicht.'
+    :'👮 ERWISCHT! Zurück in Zelle 2 – wieder 10 Minuten kein Ausbruch. Ausbruch-Versuche: '+prison.escapeAttempts+'/10.'+
+      (prison.escapeAttempts>=10?' ⚠️ Nächster gescheiterter Versuch = HOCHSICHERHEIT + 1000 € Strafe + 20 Min kein Ausbruch!':'')+
+      ' Hofgang (E am Gitter): essen + Basketball, danach Schlüssel-Chance!');updatePrisonUI();
 }
 function escapePrison(){
   prison.phase='none';prison.prisoner=false;setHandcuffs(false);setHasKey(false);
   prison.escapeLock=0;prison.yardTime=false;prison.eating=0;
+  prison.escapeAttempts=0;prison.highSecurity=false;
   prison.lying=false;window.__vrLying=false;
   save.stats.prison=(save.stats.prison||0)+1;saveGame();
   updateModeLabel();updatePrisonUI();
@@ -4154,6 +4549,7 @@ function escapePrison(){
 /* --- Interaktionen im Gefängnis (E) --- */
 function nearPoint(x,z,d){return Math.hypot(state.pos.x-x,state.pos.z-z)<d;}
 function prisonEat(seatX,seatZ,heading,where){
+  if(!prison.hasKey)prison.guardAlert=false; // Essen = Hofgang, keine Jagd
   prison.eating=6;prison.eatSeat=[seatX,seatZ,heading];
   state.pos.set(seatX,.32,seatZ);player.position.copy(state.pos);
   player.rotation.set(0,heading,0);
@@ -4172,24 +4568,27 @@ window.__vrPrisonInteract=function(){
   // Basketball im großen Hof
   if(inPrison()&&nearPoint(PRISON_SPOTS.basketball.x,PRISON_SPOTS.basketball.z,7))
     return window.__vrStartBasketball();
-  // Schlüssel-Chance hat Vorrang vor Hofgang (nach den 10 Minuten)
-  if(prison.prisoner&&!prison.hasKey&&prison.escapeLock<=0&&
-     ((inCell()&&state.pos.z>-73.8)||prison.yardTime)&&
+  // Schlüssel NUR in der Zelle am Gitter klauen – niemals beim Hofgang.
+  // (Sonst klaut ein E zum Essen/Basketball in Wächter-Nähe versehentlich
+  // den Schlüssel und der Wächter jagt Vincent beim Hofgang.)
+  if(prison.prisoner&&!prison.hasKey&&!prison.yardTime&&prison.escapeLock<=0&&
+     inCell()&&state.pos.z>-73.8&&
      Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<6.8){
-    prison.yardTime=false;setHasKey(true);
-    message('🔑 SCHLÜSSEL GEKLAUT! Jetzt leise: Zellentür, Korridortür und Gefängnis-Tor mit E aufschließen. Nicht vom Wächter erwischen lassen!');
+    setHasKey(true);
+    message('🔑 SCHLÜSSEL GEKLAUT! Ausbruch-Versuch '+prison.escapeAttempts+'/10. Jetzt leise: Zellentür, Korridortür und Gefängnis-Tor mit E aufschließen. Nicht vom Wächter erwischen lassen!'+(prison.escapeAttempts>10?' ⚠️ Wenn erwischt: HOCHSICHERHEIT + 1000 € Strafe + 20 Min kein Ausbruch!':''));
     updatePrisonUI();return true;
   }
   // Hofgang: aus der Zelle raus (essen/Basketball), Ausbruch bleibt gesperrt
   if(prison.prisoner&&!prison.hasKey&&inCell()&&nearPoint(PRISON.cell.doorX,PRISON.cell.doorZ,4.2)){
-    prison.yardTime=true;
+    prison.yardTime=true;prison.guardAlert=false; // Hofgang erlaubt: keine Jagd
+    updatePrisonUI(); // Hochsicherheits-Gitter oeffnet fuer Hofgang
     setPrisonDoor(prisonDoors.cell,true,true);
     setPrisonDoor(prisonDoors.corridor,true,true);
     setPrisonDoor(prisonDoors.yard,true,true);
     const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
     message(prison.escapeLock>0
-      ?'🏀 HOFGANG! Der Wächter schließt auf. Essen in der Kantine/im Hof (E) und Basketball im großen Hof (E am Platz). Ausbruch erst in '+mm+':'+ss+'!'
-      :'🏀 HOFGANG! Essen (E) und Basketball (E am Platz) – oder zurück in die Zelle für die Schlüssel-Chance!');
+      ?'🏀 HOFGANG!'+(prison.highSecurity?' Trotz Hochsicherheit:':'')+' Der Wächter schließt auf und verfolgt dich NICHT. Essen in der Kantine/im Hof (E) und Basketball im großen Hof (E am Platz). Ausbruch erst in '+mm+':'+ss+'! Versuche: '+prison.escapeAttempts+'/10'
+      :'🏀 HOFGANG! Der Wächter verfolgt dich NICHT. Essen (E) und Basketball (E am Platz) – oder zurück in die Zelle für die Schlüssel-Chance!');
     return true;
   }
   // Zurück in die Zelle (Hofgang vorbei)
@@ -4202,6 +4601,7 @@ window.__vrPrisonInteract=function(){
     setPrisonDoor(prisonDoors.yard,false,true);
     message(prison.escapeLock>0?'🔒 Zurück in Zelle 2. Ausbruch-Sperre läuft noch … E am Gitter = wieder Hofgang.'
       :'🔒 Zurück in Zelle 2. Jetzt am Gitter auf den Wächter mit Schlüssel warten!');
+    updatePrisonUI();
     updatePrisonUI();return true;
   }
   // Bett in der eigenen Zelle
@@ -4234,18 +4634,18 @@ window.__vrPrisonInteract=function(){
     return true;
   }
   if(!prison.prisoner)return false;
-  // Schlüssel vom Wächter nehmen (durchs Gitter, wenn er an der Zelle ist)
-  if(!prison.hasKey&&prison.escapeLock>0&&
+  // Schlüssel vom Wächter nehmen (nur durchs Zellengitter, nicht im Hofgang)
+  if(!prison.hasKey&&!prison.yardTime&&inCell()&&prison.escapeLock>0&&
      Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<7){
     const mm=Math.floor(prison.escapeLock/60),ss=String(Math.floor(prison.escapeLock%60)).padStart(2,'0');
     message('🔒 Noch kein Ausbruch! Erst in '+mm+':'+ss+' darfst du den Schlüssel nehmen. Bis dahin: Hofgang, essen 🍽️ und Basketball 🏀!');
     return true;
   }
-  if(!prison.hasKey&&prison.escapeLock<=0&&
-     ((inCell()&&state.pos.z>-73.8)||prison.yardTime)&&
+  if(!prison.hasKey&&!prison.yardTime&&prison.escapeLock<=0&&
+     inCell()&&state.pos.z>-73.8&&
      Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z)<6.8){
-    prison.yardTime=false;setHasKey(true);
-    message('🔑 SCHLÜSSEL GENOMMEN! Der Wächter hat nichts gemerkt. Jetzt mit E die Zellentür aufschließen – und leise raus, er darf dich nicht sehen!');
+    setHasKey(true);
+    message('🔑 SCHLÜSSEL GENOMMEN! Ausbruch-Versuch '+prison.escapeAttempts+'/10. Der Wächter hat nichts gemerkt. Jetzt mit E die Zellentür aufschließen – und leise raus, er darf dich nicht sehen!'+(prison.escapeAttempts>10?' ⚠️ Wenn erwischt: HOCHSICHERHEIT + 1000 € Strafe + 20 Min kein Ausbruch!':''));
     return true;
   }
   // Türen aufschließen / öffnen
@@ -4320,8 +4720,8 @@ window.__vrUpdatePrison=function(dt){
     prison.escapeLock=Math.max(0,prison.escapeLock-dt);
     if(prison.escapeLock===0){
       message(prison.yardTime
-        ?'🔑 Die 10 Minuten sind um! Geh zurück in die Zelle (E an der Korridortür) und nimm am Gitter den Wächter-Schlüssel mit E!'
-        :'🔑 Die 10 Minuten sind um! Jetzt darfst du ausbrechen: Am Gitter auf den Wächter warten und mit E den Schlüssel nehmen!');
+        ?'🔑 Die Sperre ist um! Geh zurück in die Zelle (E an der Korridortür) und nimm am Gitter den Wächter-Schlüssel mit E! Versuche: '+prison.escapeAttempts+'/10'
+        :'🔑 Die Sperre ist um! Jetzt darfst du ausbrechen: Am Gitter auf den Wächter warten und mit E den Schlüssel nehmen! Versuche: '+prison.escapeAttempts+'/10');
     }
     updatePrisonUI();
   }
@@ -4349,6 +4749,9 @@ window.__vrUpdatePrison=function(dt){
   });
   prisonReal.guards.forEach(g=>{
     if(!g.route)return;
+    // Hofgang/Essen/Basketball erlaubt: Hof-, Kantinen- und Basketball-Wachen
+    // bleiben stehen und schauen nur zu – sie laufen Vincent nicht hinterher.
+    if(yardAllowed()){g.mesh.userData.legs.forEach(l=>l.rotation.x=0);return;}
     if(g.pause>0){g.pause-=dt;g.mesh.userData.legs.forEach(l=>l.rotation.x=0);return;}
     const wp=g.route[g.wp];
     if(moveToward(g.mesh,wp[0],wp[1],g.speed,dt)){
@@ -4471,10 +4874,14 @@ window.__vrUpdatePrison=function(dt){
   if(prison.phase==='cell'||prison.phase==='none'){
     if(prison.caughtCooldown>0)prison.caughtCooldown-=dt;
     const guardDist=Math.hypot(guard.position.x-state.pos.x,guard.position.z-state.pos.z);
-    // Wächter jagt nur, wenn er dich draußen sieht (schleichen lohnt sich!)
-    if(prison.prisoner&&prison.hasKey&&!inCell()&&inPrison()&&guardDist<11)prison.guardAlert=true;
-    if(inCell()||!prison.prisoner)prison.guardAlert=false;
-    const chasing=prison.guardAlert&&prison.prisoner&&!inCell()&&inPrison();
+    const allowedYard=yardAllowed();
+    // Wächter jagt NUR bei Ausbruch: Schlüssel geklaut UND draußen gesehen.
+    // Hofgang/Essen/Basketball (ohne Schlüssel) ist erlaubt – niemals Jagd,
+    // auch nicht, wenn Vincent dabei ganz nah am Wächter vorbeiläuft.
+    if(allowedYard)prison.guardAlert=false;
+    if(prison.prisoner&&prison.hasKey&&!allowedYard&&!inCell()&&inPrison()&&guardDist<11)prison.guardAlert=true;
+    if(inCell()||!prison.prisoner||allowedYard)prison.guardAlert=false;
+    const chasing=prison.guardAlert&&prison.prisoner&&prison.hasKey&&!allowedYard&&!inCell()&&inPrison();
     if(chasing){
       // Wächter rennt hinterher (durch Korridortür in den Hof)
       let tx=state.pos.x,tz=state.pos.z;
@@ -4485,6 +4892,11 @@ window.__vrUpdatePrison=function(dt){
       }
       if(Math.floor(elapsed*2)!==Math.floor((elapsed-dt)*2))
         message('👮 WÄCHTER: „HALT! Ausbruch!“ Lauf zum Tor und schließ es auf!');
+    }else if(allowedYard){
+      // Hofgang: Wächter bleibt stehen und schaut in den Hof – er folgt nicht
+      // in Kantine/Hof/Basketball-Platz und patrouilliert Vincent nicht hinterher.
+      guard.rotation.y=angleLerp(guard.rotation.y,0,dt*5);
+      guard.userData.legs.forEach(l=>l.rotation.x=0);
     }else if(prison.guardPause>0){
       prison.guardPause-=dt;
       guard.rotation.y=angleLerp(guard.rotation.y,0,dt*5); // schaut in den Hof (weg)
@@ -4516,6 +4928,7 @@ function nearBillard(){
 }
 window.__vrTryInteract=function(){
   if(window.__vrPrisonInteract&&window.__vrPrisonInteract())return true;
+  if(window.__vrNearTennis&&window.__vrNearTennis())return window.__vrStartTennis();
   if(nearBillard()){enterBillard();return true;}
   const zone=nearestSwimZone();
   if(zone){enterSwim(zone);return true;}
@@ -4526,6 +4939,7 @@ window.__vrTryInteract=function(){
 window.__vrActivityPrompt=function(){
   if(!state.started)return '';
   if(state.mode==='basketball')return window.__vrBasketballPrompt?window.__vrBasketballPrompt():'';
+  if(state.mode==='tennis')return window.__vrTennisPrompt?window.__vrTennisPrompt():'';
   if(state.mode==='billard')
     return '🎱 A/D zielen · W/S Kraft '+Math.round(billard.power*100)+' % · Leertaste/E stoßen · R neu · X aufhören';
   if(state.mode==='swim')
@@ -4534,7 +4948,8 @@ window.__vrActivityPrompt=function(){
   if(state.mode!=='walk')return '';
   if(window.__vrPrisonPrompt&&window.__vrPrisonPrompt())return window.__vrPrisonPrompt();
   const parts=[];
-  if(nearBillard())parts.push('E – 🎱 Billard spielen');
+  if(window.__vrNearTennis&&window.__vrNearTennis())parts.push('E – 🎾 Tennis gegen Tamara spielen · Wand der Besten ansehen');
+  else if(nearBillard())parts.push('E – 🎱 Billard spielen');
   else{
     const zone=nearestSwimZone();
     if(zone)parts.push('E – '+zone.name+' baden gehen');
@@ -4679,19 +5094,32 @@ function drawMinimap(){
   g.fillStyle='#a855f7';g.fillRect(sx(-38),sz(-162),sx(38)-sx(-38),7);
   g.fillStyle='#ef4444';g.fillRect(sx(82),sz(82),9,9);
   g.fillStyle='#2563eb';g.fillRect(sx(112),sz(74),sx(152)-sx(112),sz(106)-sz(74));
+  g.fillStyle='#16a34a';g.fillRect(sx(-110),sz(76),sx(-70)-sx(-110),sz(104)-sz(76));
   g.fillStyle='#475569';g.fillRect(sx(-266),sz(-84),sx(-204)-sx(-266),sz(24)-sz(-84));
   g.fillStyle='#d97706';g.fillRect(sx(-250),sz(-6),sx(-220)-sx(-250),sz(10)-sz(-6));
   g.fillStyle='#fff';g.font='bold 9px Arial';g.fillText('🔒 Gefängnis',sx(-264),sz(-88));
-  g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));g.fillText('Seehafen',sx(-34),sz(205));g.fillText('Meer',sx(72),sz(272));
+  g.fillText('🎾 Tennis',sx(-108),sz(112));g.fillText('Stadt',sx(-28),sz(-132));g.fillText('Flughafen',sx(300),sz(-190));g.fillText('Seehafen',sx(-34),sz(205));g.fillText('Meer',sx(72),sz(272));
   const p=state.pos;
   g.save();g.translate(sx(p.x),sz(p.z));
   g.rotate(-(state.mode==='walk'?state.heading:state.vehicle?state.vehicle.userData.heading:0));
   g.fillStyle='#fff';g.strokeStyle='#111827';g.beginPath();
   g.moveTo(0,-7);g.lineTo(5,6);g.lineTo(-5,6);g.closePath();g.fill();g.stroke();g.restore();
 }
+let __frameEMA=16,__frameCount=0,__lastFrameMs=performance.now(),__hudMs=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;const nowMs=performance.now();
+  /* Adaptive Auflösung: ruckelt es auf dem Tablet, PixelRatio senken (bis 1.0),
+     läuft es flüssig, wieder bis zum Cap hoch. */
+  if(IS_TOUCH&&state.started){
+    __frameEMA=__frameEMA*.95+Math.min(nowMs-__lastFrameMs,100)*.05;
+    if(++__frameCount>=90){__frameCount=0;
+      if(__frameEMA>36&&curPR>1){curPR=Math.max(1,curPR-.25);renderer.setPixelRatio(curPR);}
+      else if(__frameEMA<17.5&&curPR<Math.min(devicePixelRatio||1,PR_CAP)){
+        curPR=Math.min(Math.min(devicePixelRatio||1,PR_CAP),curPR+.25);renderer.setPixelRatio(curPR);}
+      window.__vrQuality.pixelRatio=curPR;window.__vrQuality.frameMs=Math.round(__frameEMA);}
+  }
+  __lastFrameMs=nowMs;
   let kmh=0;
   if(window.__vrUpdatePlayTime)window.__vrUpdatePlayTime(dt);
   if(state.started&&!state.timeLocked){
@@ -4699,11 +5127,13 @@ function animate(){
     else if(state.mode==='billard')kmh=window.__vrUpdateBillard?window.__vrUpdateBillard(dt):0;
     else if(state.mode==='swim')kmh=window.__vrUpdateSwim?window.__vrUpdateSwim(dt):0;
     else if(state.mode==='basketball')kmh=window.__vrUpdateBasketball?window.__vrUpdateBasketball(dt):0;
+    else if(state.mode==='tennis')kmh=window.__vrUpdateTennis?window.__vrUpdateTennis(dt):0;
     else if(state.mode==='arrest')kmh=window.__vrUpdatePrison?window.__vrUpdatePrison(dt):0;
     else if(state.mode==='car')kmh=updateCar(dt);
     else if(state.mode==='boat')kmh=updateBoat(dt);
     else kmh=updatePlane(dt);
   }
+  if(!state.timeLocked&&state.mode!=='tennis'&&window.__vrUpdateTennis)window.__vrUpdateTennis(dt);
   if(!state.timeLocked)updateAI(dt);if(state.started&&!state.timeLocked){updatePolice(dt);if(state.mode!=='arrest'&&window.__vrUpdatePrison)window.__vrUpdatePrison(dt);if(window.__vrUpdateFamily)window.__vrUpdateFamily(dt);if(window.__vrUpdateHearts)window.__vrUpdateHearts(dt);}
   animated.clouds.forEach((c,i)=>{c.position.x+=dt*(1.1+i%3*.35);
     if(c.position.x>760)c.position.x=-520;});
@@ -4743,7 +5173,9 @@ function animate(){
   sun.position.set(state.pos.x+170,260,state.pos.z+110);
   sun.target.position.copy(state.pos);
   updateCamera(dt);
-  // HUD + Prompt
+  // HUD + Prompt + Minimap nur 10x/Sekunde (spart Tablet-CPU, Anzeige bleibt aktuell genug)
+  if(nowMs-__hudMs<100){renderer.render(scene,camera);return;}
+  __hudMs=nowMs;
   $('speed').textContent=Math.round(kmh);
   $('altitude').textContent=Math.max(0,Math.round(state.pos.y));
   $('place').textContent=placeName(state.pos);
@@ -4783,10 +5215,18 @@ if(window.VR_BOOT){VR_BOOT.ready=true;VR_BOOT.error=null;
   let auto=false;try{auto=sessionStorage.getItem('vrAutoStart')==='1';
     sessionStorage.removeItem('vrAutoStart');}catch(e){}
   if(VR_BOOT.started||auto)startGame();}
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+function applyViewport(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=innerWidth<innerHeight?72:62; /* Hochformat: mehr Sichtfeld */
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
-});
+  curPR=Math.min(curPR,Math.min(devicePixelRatio||1,PR_CAP));
+  renderer.setPixelRatio(curPR);
+  if(window.__vrQuality)window.__vrQuality.pixelRatio=curPR;
+}
+addEventListener('resize',applyViewport);
+addEventListener('orientationchange',()=>setTimeout(applyViewport,120));
+if(window.visualViewport)visualViewport.addEventListener('resize',applyViewport);
 updateModeLabel();
 animate();
 

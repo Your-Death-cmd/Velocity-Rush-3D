@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Velocity Rush 3D – Stadt, Haus, Garage, Flughafen & Seehafen</title>
 <meta name="description" content="Begehbare 3D-Stadt mit Marktplatz, Palast, eigenem Haus mit TV und Fernbedienung, Garage direkt daneben, Flughafen und Seehafen mit Schiffen und Leuchtturm.">
-<link rel="stylesheet" href="style.css?v=20261225a"></head><body>
+<link rel="stylesheet" href="style.css?v=20261226a"></head><body>
 <canvas id="game"></canvas>
 <div id="topbar"><div class="logo">VELOCITY <span>RUSH 3D</span></div>
 <div id="hud">
@@ -24,7 +26,7 @@
 <h3>📍 Schnellreise</h3><div class="btnrow places">
 <button data-place="market">🏛️ Marktplatz</button><button data-place="palace">👑 Palast</button>
 <button data-place="home">🏠 Mein Haus</button><button data-place="garage">🚗 Garage</button>
-<button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="pool">🏊 Schwimmbad</button><button data-place="family">👨‍👩‍👧‍👦 Familie</button><button data-place="prison">🔒 Gefängnis</button><button data-place="city">🌆 Stadt</button></div>
+<button data-place="airport">✈️ Flughafen</button><button data-place="harbor">⚓ Seehafen</button><button data-place="pool">🏊 Schwimmbad</button><button data-place="tennis">🎾 Tennisplatz</button><button data-place="family">👨‍👩‍👧‍👦 Familie</button><button data-place="prison">🔒 Gefängnis</button><button data-place="city">🌆 Stadt</button></div>
 <h3>🎥 Kamera & Aktionen</h3><div class="btnrow">
 <button id="cameraBtn">🎥 Kamera (C)</button><button id="enterBtn">🚪 Einsteigen (E)</button>
 <button id="exitBtn">Aussteigen (X)</button><button id="soundBtn">🔊 Sound: aus</button><button id="tvBtn">📺 TV-Fernbedienung (T)</button>
@@ -34,7 +36,7 @@
 <b>Flugzeug:</b> W/S Schub · A/D rollen · ↑/↓ Nase · ←/→ rollen<br>
 <b>G</b> Fahrwerk · <b>C</b> Cockpit/Außen · <b>X</b> aussteigen<br><b>T</b> TV-Fernbedienung im Haus · <b>V</b> 1.-Person-Ansicht<br>
 <b>Boot:</b> am Pier mit E einsteigen · W/S Gas · A/D lenken<br>
-<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/reden · Fremdes Auto mit E klauen = Polizei 🚨 · Erwischt = Handschellen, Rückbank, Gefängnis lebenslang! 10 Min kein Ausbruch: E am Gitter = Hofgang, 🍽️ essen + 🏀 Basketball, danach Wächter-Schlüssel mit E nehmen 🔑 · ⏱️ 30 Min/Tag, dann Code<br>
+<b>B</b> Shop · <b>P</b> PC im Haus · <b>L</b> Look · <b>H</b> Anleitung · <b>Q</b> Haustür öffnen/schließen · <b>F</b> Familie folgt · <b>E</b> Billard/Baden/Tennis gegen Tamara/reden · Fremdes Auto mit E klauen = Polizei 🚨 · Erwischt = Handschellen, Rückbank, Gefängnis lebenslang! 10 Min kein Ausbruch: E am Gitter = Hofgang, 🍽️ essen + 🏀 Basketball, danach Wächter-Schlüssel mit E nehmen 🔑 · ⏱️ 30 Min/Tag, dann Code<br>
 Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div id="tvRemote" aria-label="TV-Fernbedienung">
 <div class="remoteHead"><span>📺 Fernbedienung</span><button id="tvClose" title="Schließen">✕</button></div>
@@ -77,7 +79,7 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div class="shopHead"><span>❓ So spielst du</span><button id="helpClose" title="Schließen">✕</button></div>
 <div class="helpText">
 <h3>▶ Start</h3><p>Profil wählen oder registrieren, dann <b>„Welt betreten“</b> klicken. <b>slingshot_bwai</b> hat schon alles: viel Geld, alle Autos, Möbel, Outfits und Extras.</p>
-<h3>🚶 Laufen & Kamera</h3><p><b>W A S D</b> laufen · <b>Shift</b> rennen · <b>Leertaste</b> springen · Maus ziehen = umsehen · Mausrad = Zoom · <b>V</b> 1.-Person-Ansicht · <b>C</b> Kamera wechseln. Handy: Touch-Knöpfe + ☰ Menü.</p>
+<h3>🚶 Laufen & Kamera</h3><p><b>W A S D</b> laufen · <b>Shift</b> rennen · <b>Leertaste</b> springen · Maus ziehen = umsehen · Mausrad = Zoom · <b>V</b> 1.-Person-Ansicht · <b>C</b> Kamera wechseln. Tablet/Handy: große Touch-Knöpfe links/rechts (▲▼◀▶ bewegen, E Aktion, ⤒ springen/werfen, 🏃 rennen, 🚪 Q Tür, 🎥 C Kamera, X aussteigen, im Flugzeug Nase ▲▼ + G Fahrwerk), mit 2 Fingern zoomen (Pinch), 1 Finger ziehen = umsehen, ☰ Menü.</p>
 <h3>📍 Orte</h3><p>Links im Menü ist die <b>Schnellreise</b>: Marktplatz, Palast, Mein Haus, Garage, Flughafen, Seehafen, Stadt. In den <b>Palast</b> kannst du durch die große Tür reingehen: Thronsaal, Bankettsaal, Bibliothek und Schatzkammer!</p>
 <h3>🚗 Auto · ✈️ Flugzeug · ⛵ Boot</h3><p>Daneben stellen und <b>E</b> = einsteigen, <b>X</b> = aussteigen.<br>Auto: W/S Gas/Bremse, A/D lenken.<br>Flugzeug: W Schub geben, bei Tempo Pfeil ↑ Nase hoch, G Fahrwerk, C Cockpit.<br>Boot am Seehafen-Pier: W/S Gas, A/D lenken, X nur am Pier/Kai.</p>
 <h3>🏠 Dein Haus & 🚪 Türen</h3><p>Alle Haustüren öffnest und schließt du mit <b>Q</b> (davor stellen): Haustür, Schlafzimmer, Bad, oben Schlafzimmer, Bad 2, Billardzimmer, Gästezimmer, Balkontür und Garagen-Tür. Treppe links hoch in den <b>2. Stock</b> mit Zimmern und Wänden: Spielzimmer, Billardzimmer, Gästezimmer, Schlafzimmer, Bad 2, Balkon. <b>T</b> = TV-Fernbedienung. Am Schreibtisch <b>E/P</b> = PC. <b>L</b> = Look ändern.</p>
@@ -88,7 +90,8 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <h3>🚨 Auto klauen & Polizei</h3><p><b>So geht es:</b> 1) Geh zu einem <b>fremden Stadt-Auto</b> auf der Straße (da steht „E – KLAUEN“). 2) Drücke <b>E</b> – du klaust es und bekommst Sterne ⭐, die Polizei kommt mit Sirene! 3) <b>Deine eigenen Garage-/Shop-Autos geben keine Sterne</b> und keine Polizei – die darfst du immer fahren.<br><b>Entkommen:</b> schnell weit wegfahren und verstecken, bis die Sterne weg sind.</p>
 <h3>🔒 Verhaftet & Gefängnis</h3><p><b>So wirst du verhaftet:</b> Die Polizei muss <b>nah an dir dran</b> sein und du fährst <b>langsam oder stehst still</b> (auch langsam weiterfahren zählt!). Oben siehst du dann den <b>roten Verhaftungs-Balken</b> – ist er voll, bist du verhaftet. Zum Ausprobieren: Auto klauen, dann einfach <b>anhalten und warten</b>, bis die Polizei neben dir steht.<br>Dann legt der Polizist dir <b>Handschellen</b> an, du sitzt auf der <b>Rückbank</b> im Polizeiauto (<b>C</b> = Rückbank-Ansicht) und fährst ins <b>Gefängnis</b> westlich der Stadt. Dort kommst du in <b>Zelle 2 – lebenslang!</b> Mit Etagenbett (E = hinlegen), WC, Regal und Gitter. Das Gefängnis ist jetzt realistischer: <b>Stacheldraht</b> auf den Mauern, <b>Kameras</b> mit rotem Licht, <b>Wachtürme</b> mit Suchscheinwerfern und vielen <b>Wachen</b> (Hof, Kantine, Duschen, Besuch, Tor). Im Hof gibt es <b>🍽️ Kantine</b> (E = essen), <b>🚿 Duschen</b> (E = duschen) und <b>👨‍👩‍👧 Besuchsraum</b> mit Glas und Telefonen (E = mit Familie reden). <b>Ausbruch:</b> Stell dich ans Gitter, warte, bis der <b>Wächter</b> mit dem Schlüssel am Gürtel vorbeikommt, und nimm den Schlüssel mit <b>E</b>. Dann Zellentür, Korridortür und Tor mit <b>E</b> aufschließen und rauslaufen – aber der Wächter darf dich nicht erwischen, sonst geht es zurück in die Zelle!</p>
 <h3>⏱️ Zeitlimit 30 Minuten</h3><p>Oben siehst du deine <b>Spielzeit heute</b>. Nach <b>30 Minuten am Tag</b> kommt ein Code-Fenster: Richtigen Code eingeben, dann kannst du den Rest vom Tag weiterspielen. Morgen geht es wieder von vorne los.</p>
-<h3>🏀 Essen &amp; Basketball im Gefängnis</h3><p>Nach der Verhaftung kannst du <b>10 Minuten nicht ausbrechen</b> (Countdown oben im Gefängnis-HUD). In der Zeit: Am Zellengitter <b>E = Hofgang</b> – dann in der <b>Kantine essen</b> (E, hinsetzen) und im <b>großen neuen Hof Basketball</b> mit den Inhaftierten spielen (E am Platz, WASD laufen, E/Leertaste werfen, wenn der Balken in der Mitte ist, X aufhören). Erst nach den 10 Minuten kommt die Schlüssel-Chance am Gitter.</p>
+<h3>🎾 Tennisplatz in der Stadt</h3><p>Schnellreise <b>Tennisplatz</b> oder in der Stadt zum Platz laufen (Südwesten). An der Nordwand steht die <b>Wand der besten Spieler aller Zeiten</b> – mit <b>TAMARA</b> groß in Gold, dazu Djokovic, Serena Williams, Federer, Nadal, Steffi Graf und mehr. Am Eingang <b>E</b> = Tennis gegen <b>Tamara</b> spielen: <b>WASD</b> laufen (Shift = schnell), <b>E/Leertaste</b> schlagen, wenn der Ball nah ist. Erster mit <b>5 Punkten</b> gewinnt, Sieg = <b>+100 €</b>, jeder Punkt +10 €. <b>X</b> = aufhören.</p>
+<h3>🏀 Essen &amp; Basketball im Gefängnis</h3><p>Nach der Verhaftung kannst du <b>10 Minuten nicht ausbrechen</b> (Countdown oben im Gefängnis-HUD). In der Zeit: Am Zellengitter <b>E = Hofgang</b> – dann in der <b>Kantine essen</b> (E, hinsetzen) und im <b>großen neuen Hof Basketball</b> mit den Inhaftierten spielen (E am Platz, WASD laufen, E/Leertaste werfen, wenn der Balken in der Mitte ist, X aufhören). <b>Der Wächter verfolgt dich beim Hofgang, Essen und Basketball nicht</b> – er jagt nur, wenn du den Schlüssel geklaut hast und ausbrichst. Erst nach den 10 Minuten kommt die Schlüssel-Chance am Gitter. Oben im Gefängnis-HUD steht der <b>Versuchszähler</b>: Jeder Schlüssel-Klau ist ein Ausbruch-Versuch. Nach <b>mehr als 10 gescheiterten Versuchen</b> in einem Gefängnis-Besuch gibt es eine schwere Strafe <b>ohne Gewalt</b>: <b>🚨 Hochsicherheits-Zelle</b> mit Extra-Gitter, Warnlichtern und Fußfessel, <b>1000 € Geldstrafe</b> und <b>20 Minuten</b> kein Ausbruch. Hofgang, Essen und Basketball bleiben auch dann erlaubt.</p>
 <h3>👤 Profile</h3><p>Im Menü auf <b>Profile</b>: registrieren, anmelden, Profil wechseln. Jedes Profil speichert getrennt.</p>
 </div></div>
 
@@ -142,8 +145,16 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 <div id="timeCodeMsg" role="alert"></div>
 <small>Morgen gibt es wieder 30 Minuten. Der Code schaltet den Rest von heute frei.</small></div></div>
 <button id="panelToggle">☰ Menü</button>
-<div id="touch"><div class="tleft"><button id="tLeft">◀</button><button id="tRight">▶</button></div>
-<div class="tright"><button id="tDown">▼</button><button id="tUp">▲</button><button id="tAction">E</button></div></div>
+<div id="touch" aria-label="Touch-Steuerung">
+<div class="tpad" aria-label="Bewegen">
+<span></span><button id="tUp" title="Vor / Gas">▲</button><span></span>
+<button id="tLeft" title="Links">◀</button><button id="tDown" title="Zurück / Bremse">▼</button><button id="tRight" title="Rechts">▶</button>
+</div>
+<div class="tactions">
+<div class="trow tplane"><button id="tPitchUp" title="Nase hoch">Nase ▲</button><button id="tPitchDown" title="Nase runter">Nase ▼</button><button id="tGear" title="Fahrwerk">G ⚙</button></div>
+<div class="trow"><button id="tDoor" title="Tür öffnen/schließen">🚪 Q</button><button id="tCamera" title="Kamera">🎥 C</button><button id="tExit" title="Aussteigen / Aufhören">X</button></div>
+<div class="trow"><button id="tRun" title="Rennen (halten)">🏃</button><button id="tJump" title="Springen / Werfen / Schlagen">⤒</button><button id="tAction" class="tbig" title="Aktion / Einsteigen">E</button></div>
+</div></div>
 <div id="start"><div class="startcard"><div class="startlogo">VELOCITY <span>RUSH 3D</span></div>
 <p>Eine große Stadt mit Marktplatz, Palast und Häusern.<br>Dein großes Haus mit 2 Stockwerken, Möbeln, Decken und TV,<br>Garage direkt daneben, Flughafen, Seehafen mit fahrbarem Boot.<br>Verdiene Geld mit Aufgaben und kaufe Autos, Möbel und Kleidung im Shop!<br>👑 <b>slingshot_bwai</b> hat schon alles! Gehe auch in den Palast rein!</p>
 <div class="startProfile">
@@ -191,4 +202,4 @@ Maus ziehen = umsehen · Mausrad = Zoom</div></aside>
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js?v=20261225a"></script></body></html>
+<script src="app.js?v=20261226a"></script></body></html>

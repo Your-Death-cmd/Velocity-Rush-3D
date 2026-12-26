@@ -164,3 +164,48 @@ nicht fotorealistisch wie ein Spiel mit gekauften 3D-Modellen.
   WASD laufen, E/Leertaste werfen wenn der Ziel-Balken in der Mitte ist,
   90-Sekunden-Spiel, Korb = +2 Punkte/+10 €, Sieg = +100 €, X aufhören).
   E an der Korridortür = zurück in die Zelle für die Schlüssel-Chance.
+- **👮 Wächter verfolgt beim Hofgang nicht**: Hofgang, Essen und Basketball
+  sind erlaubt – Haupt-Wächter und Hof-/Kantinenwachen bleiben dann stehen
+  und schauen nur zu. Gejagt wird nur bei Ausbruch (Schlüssel in der Zelle
+  am Gitter geklaut und draußen gesehen). Ein E beim Hofgang in Wächter-Nähe
+  klaut auch nicht mehr versehentlich den Schlüssel.
+- **🚨 Hochsicherheit nach mehr als 10 Versuchen (gewaltfrei)**: Jeder
+  Schlüssel-Klau zählt als Ausbruch-Versuch in diesem Gefängnis-Besuch,
+  Zähler oben im Gefängnis-HUD („Versuche X/10“, Warnung bei 10 und beim
+  11. Versuch). Scheitert der 11. Versuch (Wächter erwischt dich), gibt es
+  eine schwere Strafe **ohne Gewalt**: **Hochsicherheits-Zelle**
+  (Extra-Gitter vor Zelle 2, rote Warnlichter, Schild, Fußfessel),
+  **1000 € Geldstrafe** (nie unter 0 €) und **20 Minuten** kein Ausbruch
+  statt 10. Hofgang, Essen und Basketball bleiben erlaubt und der Wächter
+  verfolgt dabei nicht. Jeder weitere gescheiterte Versuch: erneut
+  Geldstrafe + 20 Minuten. Neuer Gefängnis-Besuch = Zähler wieder 0/10.
+
+## Tennisplatz in der Stadt (neu)
+- **🎾 Tennisplatz** im Südwesten der Stadt (Schnellreise 🎾 Tennisplatz,
+  Stadtblock x −110..−70, z 76..104 statt Haus): blauer Hartplatz mit
+  grünem Spielfeld, allen Linien, Netz, Zaun mit Eingang im Süden,
+  Schiedsrichter-Stuhl, Bänken, Flutlicht, Fans und Ballkorb.
+- **🏆 Wand der besten Spieler aller Zeiten** an der Nordwand:
+  **⭐ TAMARA ⭐** groß in Gold, dazu Novak Djokovic, Serena Williams,
+  Roger Federer, Rafael Nadal, Steffi Graf, Margaret Court, Pete Sampras,
+  Chris Evert, Martina Navratilova, Boris Becker, Angelique Kerber und
+  Carlos Alcaraz, plus goldenes TAMARA-Schild darunter.
+- **Spielbar gegen Tamara**: Am Eingang/innen **E** = Spiel starten.
+  Tamara schlägt auf, **WASD** laufen (Shift = schnell), **E/Leertaste**
+  schlagen, wenn der Ball nah ist (nah dran = starker Eckball). Tamara
+  läuft zum Ball und schlägt zurück. Jeder eigene Punkt +10 €, erster mit
+  **5 Punkten** gewinnt, Sieg gegen Tamara +100 €. **X** = aufhören.
+  Neue Aufgabe „Gewinne einen Punkt gegen Tamara“ (+80 €).
+
+## Tablet-Optimierung (2026-12-26, Cache `20261226a`)
+- Touch-Layout jetzt für alle Touch-Geräte bis 1400px (vorher nur ≤820px,
+  Tablets im Querformat bekamen Desktop-Layout ohne Touch-Knöpfe).
+- Große Knöpfe: links Steuerkreuz ▲▼◀▶, rechts E (84px), ⤒ Springen/Werfen/
+  Schlagen, 🏃 Rennen, 🚪 Q Tür, 🎥 C Kamera, X Aussteigen; im Flugzeug
+  zusätzlich Nase ▲▼ + G Fahrwerk. 1 Finger ziehen = umsehen, 2 Finger = Pinch-Zoom.
+- Layout quer/hoch getrennt (Hochformat: Logo aus, größeres Sichtfeld FOV 72,
+  Knöpfe 72–92px), Safe-Area-Abstände, Menü als Drawer (☰), Schnellreise
+  schließt das Menü, Nachricht/Prompt mittig über den Knöpfen, Startkarte scrollt.
+- Performance: PixelRatio-Cap 1.5 (große Displays 1.35) statt 2, Schatten
+  1024 statt 2048, Anisotropie 2, HUD/Minimap nur 10×/s, adaptive Auflösung
+  (senkt PixelRatio bei Ruckeln bis 1.0, hebt sie bei flüssigem Lauf wieder an).
